@@ -176,6 +176,7 @@ namespace DmcKbmMod
             _lastTesterAction = Localization.T("Move mouse or press keys inside the box", "Mueve el ratón o pulsa teclas dentro del recuadro");
 
             Text = "SlashKBM v" + ModConfig.CurrentVersion + " — Universal Hack & Slash KBM Engine";
+            ShowInTaskbar = true;
             Size = new Size(968, 768);
             MinimumSize = new Size(910, 690);
             StartPosition = FormStartPosition.CenterScreen;
@@ -186,7 +187,6 @@ namespace DmcKbmMod
             Icon = CreateAppIcon();
 
             BuildLayout();
-            BuildTrayIcon();
             PopulateGameDropdown();
             ApplyLocalization();
 
@@ -1827,6 +1827,15 @@ namespace DmcKbmMod
             {
                 _lblStatusDot.ForeColor = AccentBlue;
                 _lblStatusText.Text = Localization.T("TEST MODE ACTIVE (no real keys sent to games)", "PROBANDO CONTROLES (sin enviar teclas a ningún juego)");
+                _btnMasterToggle.Text = Localization.T("MOD: ACTIVE", "MOD: ACTIVO") + " (" + hkMod + ")";
+                _btnMasterToggle.BackColor = AccentGreen;
+            }
+            else if (_engine.BackgroundGame != null)
+            {
+                _lblStatusDot.ForeColor = AccentBlue;
+                _lblStatusText.Text = Localization.T(
+                    "DETECTED: " + _engine.BackgroundGame.Name + " (switch back to the game to activate)",
+                    "DETECTADO: " + _engine.BackgroundGame.Name + " (vuelve al juego para activar)");
                 _btnMasterToggle.Text = Localization.T("MOD: ACTIVE", "MOD: ACTIVO") + " (" + hkMod + ")";
                 _btnMasterToggle.BackColor = AccentGreen;
             }

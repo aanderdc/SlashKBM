@@ -44,7 +44,7 @@ Inside `profiles/`, you already have dedicated `.ini` files ready to go:
 - **Bonus Modern Action:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
 
 **Want to play another DMC or another Hack & Slash game?**
-- Just leave SlashKBM open and launch your game — **it automatically detects the game and loads that game's `.ini`!**
+- Just leave SlashKBM open (it always stays visible on your Windows taskbar and in Task Manager as `SlashKBM`; closing the window `X` exits cleanly) and launch your game — **it automatically detects the game and loads that game's `.ini`!**
 - If a friend shares a new `.ini` file with you, click **`Import .ini`** inside the app — you don't even have to look for folders!
 
 ---

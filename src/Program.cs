@@ -24,8 +24,8 @@ namespace DmcKbmMod
                 {
                     MessageBox.Show(
                         Localization.T(
-                            "SlashKBM is already running (check the system tray).",
-                            "SlashKBM ya se encuentra en ejecución (revisa la bandeja del sistema)."),
+                            "SlashKBM is already running (check your Windows taskbar).",
+                            "SlashKBM ya está abierto (mira en la barra de tareas de Windows)."),
                         "SlashKBM",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);

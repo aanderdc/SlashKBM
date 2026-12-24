@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("SlashKBM")]
-[assembly: AssemblyDescription("Universal Hack & Slash Keyboard & Mouse Engine for PC — community-driven per-game .ini profiles, live rebinding, character rosters, toggle hold, and mouse camera")]
+[assembly: AssemblyDescription("SlashKBM")]
 [assembly: AssemblyConfiguration("Release")]
 [assembly: AssemblyCompany("Anderdraco (Open Source - github.com/aanderdc/SlashKBM)")]
 [assembly: AssemblyProduct("SlashKBM")]

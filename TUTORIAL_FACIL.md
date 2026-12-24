@@ -48,7 +48,7 @@ Dentro de la carpeta `profiles/` ya vienen incluidos perfiles dedicados para cad
 - **Bonus Acción Moderna:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
 
 **¿Qué tengo que hacer para jugar a otro DMC o a otro juego?**
-- **¡Nada!** Deja SlashKBM abierto (puedes minimizarlo) y abre tu juego. **SlashKBM detecta automáticamente el juego que abriste** y carga su `.ini` con sus habilidades, personajes y cámara.
+- **¡Nada!** Deja SlashKBM abierto (siempre visible en tu barra de tareas y en el Administrador de Tareas como `SlashKBM`; al cerrarlo con la `X` se apaga por completo) y abre tu juego. **SlashKBM detecta automáticamente el juego que abriste** y carga su `.ini` con sus habilidades, personajes y cámara.
 - Y si alguien te pasa un archivo `.ini` de otro juego, solo pulsa **`Importar .ini`** dentro del programa y lo carga automáticamente (ni siquiera tienes que buscar carpetas).
 
 ---

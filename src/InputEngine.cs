@@ -26,7 +26,9 @@ namespace DmcKbmMod
         public NativeInput.RECT TestCanvasScreenRect { get; set; }
 
         public GameProfile ActiveGame { get; private set; }
+        public GameProfile BackgroundGame { get; private set; }
         public string ActiveProcessName { get; private set; }
+        private int _bgScanCounter = 0;
 
         public int CameraDirX { get; private set; }
         public int CameraDirY { get; private set; }
@@ -399,6 +401,50 @@ namespace DmcKbmMod
 
             SetActiveGame(matched, procName, matched != null ? hwnd : IntPtr.Zero);
             UpdateCursorClip();
+
+            // Periodically check if any configured game is open in the background so the UI
+            // reassures the user when they Alt+Tab to SlashKBM instead of saying "Waiting".
+            if (ActiveGame != null)
+            {
+                if (!ReferenceEquals(BackgroundGame, ActiveGame))
+                {
+                    BackgroundGame = ActiveGame;
+                    RaiseStateChanged();
+                }
+            }
+            else
+            {
+                _bgScanCounter++;
+                if (_bgScanCounter >= 8)
+                {
+                    _bgScanCounter = 0;
+                    GameProfile bgMatch = FindRunningBackgroundGame();
+                    if (!ReferenceEquals(BackgroundGame, bgMatch))
+                    {
+                        BackgroundGame = bgMatch;
+                        RaiseStateChanged();
+                    }
+                }
+            }
+        }
+
+        private GameProfile FindRunningBackgroundGame()
+        {
+            try
+            {
+                foreach (var kv in _processLookup)
+                {
+                    Process[] found = Process.GetProcessesByName(kv.Key);
+                    bool any = found != null && found.Length > 0;
+                    if (found != null)
+                    {
+                        foreach (var fp in found) fp.Dispose();
+                    }
+                    if (any) return kv.Value;
+                }
+            }
+            catch { }
+            return null;
         }
 
         private void SetActiveGame(GameProfile profile, string procName, IntPtr hwnd)

@@ -1520,12 +1520,6 @@ BuildMainGui() {
     Ctrl["LblFooter"] := MainGui.AddText("x16 y642 w848", "")
 
     MainGui.OnEvent("Close", (*) => ExitApp())
-    MainGui.OnEvent("Size", OnMainGuiSize)
-}
-
-OnMainGuiSize(guiObj, minMax, w, h) {
-    if (minMax = -1)
-        guiObj.Hide()
 }
 
 OnToggleLangClick(*) {
@@ -1908,8 +1902,8 @@ RefreshAllUi() {
     Ctrl["EdtProfileList"].Value := summary
 
     Ctrl["LblFooter"].Text := T(
-        "Minimize to System Tray  |  Profiles: profiles/*.ini  |  github.com/aanderdc/SlashKBM",
-        "Minimiza a la Bandeja del Sistema  |  Perfiles: profiles/*.ini  |  github.com/aanderdc/SlashKBM"
+        "Always visible on Taskbar · Close window (X) to exit cleanly  |  github.com/aanderdc/SlashKBM",
+        "Siempre visible en la barra de tareas · Cierra la ventana (X) para salir  |  github.com/aanderdc/SlashKBM"
     )
     RefreshStatusOnly()
 }
