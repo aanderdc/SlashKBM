@@ -270,7 +270,7 @@ namespace DmcKbmMod
             if (showToast && Config.ShowOverlayToast)
             {
                 RaiseToast(
-                    Localization.T("PRESET: ", "ESQUEMA: ") + p.DisplayLabel,
+                    Localization.T("PRESET: ", "PRESET: ") + p.DisplayLabel,
                     game.Name
                 );
             }

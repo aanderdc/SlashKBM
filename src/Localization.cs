@@ -58,25 +58,25 @@ namespace DmcKbmMod
         {
             switch (code)
             {
-                case InputCode.None: return T("(Unbound)", "(Sin asignar)");
-                case InputCode.MouseLeft: return T("Left Click (LMB)", "Clic Izq (LMB)");
-                case InputCode.MouseRight: return T("Right Click (RMB)", "Clic Der (RMB)");
-                case InputCode.MouseMiddle: return T("Middle Click (MMB)", "Clic Medio (MMB)");
-                case InputCode.MouseX1: return T("Mouse Side 4 (Back)", "Ratón Lat. 4 (Atrás)");
-                case InputCode.MouseX2: return T("Mouse Side 5 (Forward)", "Ratón Lat. 5 (Adelante)");
+                case InputCode.None: return T("(Unbound)", "(Vacío)");
+                case InputCode.MouseLeft: return T("Left Click (LMB)", "Clic Izq.");
+                case InputCode.MouseRight: return T("Right Click (RMB)", "Clic Der.");
+                case InputCode.MouseMiddle: return T("Middle Click (MMB)", "Clic Rueda");
+                case InputCode.MouseX1: return T("Mouse Side 4 (Back)", "Botón Lat. 4");
+                case InputCode.MouseX2: return T("Mouse Side 5 (Forward)", "Botón Lat. 5");
                 case InputCode.MouseWheelUp: return T("Wheel Up", "Rueda Arriba");
                 case InputCode.MouseWheelDown: return T("Wheel Down", "Rueda Abajo");
                 case InputCode.Space: return T("Space", "Espacio");
-                case InputCode.LShift: return T("Left Shift", "Shift Izq");
-                case InputCode.RShift: return T("Right Shift", "Shift Der");
-                case InputCode.LCtrl: return T("Left Ctrl", "Ctrl Izq");
-                case InputCode.RCtrl: return T("Right Ctrl", "Ctrl Der");
-                case InputCode.LAlt: return T("Left Alt", "Alt Izq");
-                case InputCode.RAlt: return T("Right Alt", "Alt Der");
+                case InputCode.LShift: return T("Left Shift", "Shift Izq.");
+                case InputCode.RShift: return T("Right Shift", "Shift Der.");
+                case InputCode.LCtrl: return T("Left Ctrl", "Ctrl Izq.");
+                case InputCode.RCtrl: return T("Right Ctrl", "Ctrl Der.");
+                case InputCode.LAlt: return T("Left Alt", "Alt Izq.");
+                case InputCode.RAlt: return T("Right Alt", "Alt Der.");
                 case InputCode.Up: return T("Up Arrow", "Flecha Arriba");
                 case InputCode.Down: return T("Down Arrow", "Flecha Abajo");
-                case InputCode.Left: return T("Left Arrow", "Flecha Izquierda");
-                case InputCode.Right: return T("Right Arrow", "Flecha Derecha");
+                case InputCode.Left: return T("Left Arrow", "Flecha Izq.");
+                case InputCode.Right: return T("Right Arrow", "Flecha Der.");
                 case InputCode.D0: return "0";
                 case InputCode.D1: return "1";
                 case InputCode.D2: return "2";

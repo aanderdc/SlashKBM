@@ -657,20 +657,20 @@ GetKeyDisplayLabel(k) {
     if (k = "")
         return T("(Unbound)", "(Sin asignar)")
     switch k {
-        case "LButton": return T("Left Click (LMB)", "Clic Izq (LMB)")
-        case "RButton": return T("Right Click (RMB)", "Clic Der (RMB)")
-        case "MButton": return T("Middle Click (MMB)", "Clic Medio (MMB)")
-        case "XButton1": return T("Mouse Side 4 (Back)", "Ratón Lat. 4")
-        case "XButton2": return T("Mouse Side 5 (Fwd)", "Ratón Lat. 5")
+        case "LButton": return T("Left Click (LMB)", "Clic Izq.")
+        case "RButton": return T("Right Click (RMB)", "Clic Der.")
+        case "MButton": return T("Middle Click (MMB)", "Clic Rueda")
+        case "XButton1": return T("Mouse Side 4 (Back)", "Botón Lat. 4")
+        case "XButton2": return T("Mouse Side 5 (Fwd)", "Botón Lat. 5")
         case "WheelUp": return T("Wheel Up", "Rueda Arriba")
         case "WheelDown": return T("Wheel Down", "Rueda Abajo")
         case "Space": return T("Space", "Espacio")
-        case "LShift": return T("Left Shift", "Shift Izq")
-        case "RShift": return T("Right Shift", "Shift Der")
-        case "LControl": return T("Left Ctrl", "Ctrl Izq")
-        case "RControl": return T("Right Ctrl", "Ctrl Der")
-        case "LAlt": return T("Left Alt", "Alt Izq")
-        case "RAlt": return T("Right Alt", "Alt Der")
+        case "LShift": return T("Left Shift", "Shift Izq.")
+        case "RShift": return T("Right Shift", "Shift Der.")
+        case "LControl": return T("Left Ctrl", "Ctrl Izq.")
+        case "RControl": return T("Right Ctrl", "Ctrl Der.")
+        case "LAlt": return T("Left Alt", "Alt Izq.")
+        case "RAlt": return T("Right Alt", "Alt Der.")
         default: return StrUpper(k)
     }
 }
@@ -1760,8 +1760,8 @@ RefreshAllUi() {
     Ctrl["BtnToggle"].Text := (Cfg["Enabled"] ? "MOD: ON" : "MOD: OFF") " (" Cfg["HkToggleMod"] ")"
     Ctrl["BtnReload"].Text := T("Reload .ini", "Recargar .ini")
 
-    Ctrl["LblGameTop"].Text := T("ACTIVE GAME PROFILE (Auto-detects)", "PERFIL DE JUEGO ACTIVO (Auto-detecta)")
-    Ctrl["LblPresetTop"].Text := T("PRESET (", "ESQUEMA (") Cfg["HkSwitchPreset"] ")"
+    Ctrl["LblGameTop"].Text := T("ACTIVE GAME (Auto-detects)", "JUEGO ACTIVO (Se detecta solo)")
+    Ctrl["LblPresetTop"].Text := T("PRESET (", "PRESET (") Cfg["HkSwitchPreset"] ")"
     Ctrl["LblCharTop"].Text := T("CHARACTER (", "PERSONAJE (") Cfg["HkCycleChar"] ")"
 
     ; Populate dropdowns
@@ -1802,9 +1802,9 @@ RefreshAllUi() {
 
     ; Tab 1: Dynamic Bindings
     Ctrl["LblGameNotes"].Text := "ℹ  " T(gp["NotesEn"], gp["NotesEs"])
-    Ctrl["LblColAct"].Text := T("GAME ACTION", "ACCIÓN DEL JUEGO")
-    Ctrl["LblColPri"].Text := T("PRIMARY INPUT", "ENTRADA PRINCIPAL")
-    Ctrl["LblColSec"].Text := T("SECONDARY INPUT", "ENTRADA SECUNDARIA")
+    Ctrl["LblColAct"].Text := T("ACTION", "ACCIÓN")
+    Ctrl["LblColPri"].Text := T("PRIMARY", "BOTÓN PRINCIPAL")
+    Ctrl["LblColSec"].Text := T("SECONDARY", "BOTÓN SECUNDARIO")
     Ctrl["LblColTgt"].Text := T("IN-GAME KEY", "TECLA JUEGO")
 
     Loop 12 {
@@ -1833,10 +1833,10 @@ RefreshAllUi() {
     }
 
     ; Tab 2: Camera
-    Ctrl["ChkCamMaster"].Text := T("Enable Mouse Camera (", "Activar Cámara Ratón (") Cfg["HkToggleCamera"] ")"
-    Ctrl["ChkPropCam"].Text := T("Proportional variable-speed camera (finer slow turns)", "Cámara proporcional velocidad variable (giro fino)")
-    Ctrl["ChkLockCursor"].Text := T("Confine cursor inside game window", "Confinar cursor dentro de la ventana del juego")
-    Ctrl["ChkShowToast"].Text := T("Show floating HUD toast on game/preset/character switch", "Mostrar aviso flotante al cambiar")
+    Ctrl["ChkCamMaster"].Text := T("Enable Mouse Camera (", "Activar Cámara con Ratón (") Cfg["HkToggleCamera"] ")"
+    Ctrl["ChkPropCam"].Text := T("Smooth variable-speed camera (finer slow turns)", "Cámara suave (gira más lento si mueves poco el ratón)")
+    Ctrl["ChkLockCursor"].Text := T("Lock cursor inside game window", "Bloquear ratón dentro del juego (2 monitores)")
+    Ctrl["ChkShowToast"].Text := T("Show on-screen notice when switching", "Mostrar aviso en pantalla al cambiar")
     Ctrl["ChkInvertX"].Text := T("Invert X", "Invertir X")
     Ctrl["ChkInvertY"].Text := T("Invert Y", "Invertir Y")
     Ctrl["ChkGameCam"].Text := T("Enable mouse camera for ", "Activar cámara ratón en ") gp["Name"]
@@ -1853,9 +1853,9 @@ RefreshAllUi() {
 
     Ctrl["LblSensX"].Text := T("Horizontal Sensitivity (X):", "Sensibilidad Horizontal (X):")
     Ctrl["LblSensY"].Text := T("Vertical Sensitivity (Y):", "Sensibilidad Vertical (Y):")
-    Ctrl["LblDeadzone"].Text := T("Mouse Deadzone:", "Zona Muerta del Ratón:")
-    Ctrl["LblDelay"].Text := T("Camera Hold Smoothing (ms):", "Suavizado de Cámara (ms):")
-    Ctrl["LblWheel"].Text := T("Mouse Wheel Pulse (ms):", "Pulso Rueda Ratón (ms):")
+    Ctrl["LblDeadzone"].Text := T("Mouse Deadzone:", "Zona Muerta (deadzone):")
+    Ctrl["LblDelay"].Text := T("Camera Turn Smoothing (ms):", "Suavizado de Giro (ms):")
+    Ctrl["LblWheel"].Text := T("Mouse Wheel Tap (ms):", "Duración Rueda Ratón (ms):")
     RefreshCameraValuesOnly()
 
     ; Tab 3: Dynamic Toggle Hold & Global Hotkeys
@@ -1880,10 +1880,10 @@ RefreshAllUi() {
 
     Ctrl["LblHkHdr"].Text := T("GLOBAL HOTKEYS (Rebindable)", "ATAJOS GLOBALES (Reasignables)")
     Ctrl["BtnResetHks"].Text := T("Reset hotkeys", "Restaurar atajos")
-    Ctrl["LblHkMod"].Text := T("Enable / Pause SLASHKBM:", "Activar / Pausar:")
-    Ctrl["LblHkPreset"].Text := T("Cycle Preset:", "Cambiar Esquema:")
+    Ctrl["LblHkMod"].Text := T("Enable / Pause SlashKBM:", "Activar / Pausar:")
+    Ctrl["LblHkPreset"].Text := T("Switch Preset:", "Cambiar Preset:")
     Ctrl["LblHkCam"].Text := T("Toggle Mouse Camera:", "Cámara Ratón:")
-    Ctrl["LblHkChar"].Text := T("Cycle Character:", "Cambiar Personaje:")
+    Ctrl["LblHkChar"].Text := T("Switch Character:", "Cambiar Personaje:")
     Ctrl["BtnHkMod"].Text := GetKeyDisplayLabel(Cfg["HkToggleMod"])
     Ctrl["BtnHkPreset"].Text := GetKeyDisplayLabel(Cfg["HkSwitchPreset"])
     Ctrl["BtnHkCam"].Text := GetKeyDisplayLabel(Cfg["HkToggleCamera"])

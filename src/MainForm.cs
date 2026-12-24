@@ -394,59 +394,59 @@ namespace DmcKbmMod
             _btnLangSwitch.Text = Localization.IsEs ? "ES / EN" : "EN / ES";
             _btnRestartAdmin.Text = Localization.T("Run as Admin", "Modo Admin");
 
-            _lblActiveGameTitle.Text = Localization.T("ACTIVE GAME PROFILE (Each game has its own .ini in profiles/ — Auto-detects!)", "PERFIL DE JUEGO ACTIVO (Cada juego tiene su propio .ini en profiles/ — ¡Auto-detecta!)");
+            _lblActiveGameTitle.Text = Localization.T("ACTIVE GAME PROFILE (Auto-detects running game)", "JUEGO ACTIVO (Se detecta solo al abrir el juego)");
             _btnQuickReload.Text = Localization.T("Reload .ini", "Recargar .ini");
             _btnQuickNewProfile.Text = Localization.T("+ New Game", "+ Nuevo Juego");
 
             _lblPresetTitle.Text = Localization.T(
                 "PRESET (" + ModConfig.GetInputLabel(_config.HotkeySwitchPreset) + ")",
-                "ESQUEMA (" + ModConfig.GetInputLabel(_config.HotkeySwitchPreset) + ")");
+                "PRESET (" + ModConfig.GetInputLabel(_config.HotkeySwitchPreset) + ")");
             _lblCharTitle.Text = Localization.T(
                 "CHARACTER (" + ModConfig.GetInputLabel(_config.HotkeyCycleCharacter) + ")",
                 "PERSONAJE (" + ModConfig.GetInputLabel(_config.HotkeyCycleCharacter) + ")");
 
             _tabBindings.Text = Localization.T("Controls", "Controles");
             _tabCamera.Text = Localization.T("Camera & Mouse", "Cámara y Ratón");
-            _tabAssist.Text = Localization.T("Character, Toggle & Hotkeys", "Personaje, Toggle y Atajos");
-            _tabProfileEditor.Text = Localization.T("Profile Editor (.ini)", "Editor de Perfiles (.ini)");
-            _tabTester.Text = Localization.T("Live Tester", "Probador en Vivo");
+            _tabAssist.Text = Localization.T("Character & Hotkeys", "Personaje y Atajos");
+            _tabProfileEditor.Text = Localization.T("Profiles (.ini)", "Perfiles (.ini)");
+            _tabTester.Text = Localization.T("Input Test", "Probar Controles");
 
             _lblCaptureBanner.Text = Localization.T(
-                "Click any button to rebind (mouse, wheel, or keyboard). Del: clear | Esc: cancel. Saves directly to this game's .ini.",
-                "Haz clic en un botón para reasignar (ratón, rueda o teclado). Supr: borrar | Esc: cancelar. Se guarda en el .ini del juego.");
+                "Click any button to rebind (mouse, wheel, or keyboard). Del: clear · Esc: cancel.",
+                "Haz clic en cualquier botón para cambiarlo. Supr: borrar · Esc: cancelar.");
             _btnReloadCurrentIni.Text = Localization.T("Reload .ini", "Recargar .ini");
-            _lblColAction.Text = Localization.T("GAME ACTION", "ACCIÓN DEL JUEGO");
-            _lblColPrimary.Text = Localization.T("PRIMARY INPUT", "ENTRADA PRINCIPAL");
-            _lblColSecondary.Text = Localization.T("SECONDARY INPUT", "ENTRADA SECUNDARIA");
+            _lblColAction.Text = Localization.T("ACTION", "ACCIÓN");
+            _lblColPrimary.Text = Localization.T("PRIMARY", "BOTÓN PRINCIPAL");
+            _lblColSecondary.Text = Localization.T("SECONDARY", "BOTÓN SECUNDARIO");
 
             // Camera tab
-            _chkCamMaster.Text = Localization.T("Enable mouse camera (" + ModConfig.GetInputLabel(_config.HotkeyToggleCamera) + ")", "Activar cámara por ratón (" + ModConfig.GetInputLabel(_config.HotkeyToggleCamera) + ")");
-            _chkProportionalCam.Text = Localization.T("Proportional variable-speed camera (smoother micro-aim)", "Cámara proporcional velocidad variable (giro más fino)");
-            _chkLockCursor.Text = Localization.T("Confine cursor inside game window (multi-monitor safe)", "Confinar cursor dentro de la ventana del juego");
-            _chkShowToast.Text = Localization.T("Show floating HUD toast on game/preset/character switch", "Mostrar aviso flotante al cambiar juego/esquema/personaje");
+            _chkCamMaster.Text = Localization.T("Enable mouse camera (" + ModConfig.GetInputLabel(_config.HotkeyToggleCamera) + ")", "Activar cámara con ratón (" + ModConfig.GetInputLabel(_config.HotkeyToggleCamera) + ")");
+            _chkProportionalCam.Text = Localization.T("Smooth variable-speed camera (finer slow turns)", "Cámara suave (gira más lento si mueves poco el ratón)");
+            _chkLockCursor.Text = Localization.T("Lock cursor inside game window (multi-monitor safe)", "Bloquear ratón dentro del juego (ideal si usas 2 monitores)");
+            _chkShowToast.Text = Localization.T("Show on-screen notice when switching game/preset/character", "Mostrar aviso en pantalla al cambiar juego o personaje");
             _chkInvertX.Text = Localization.T("Invert X axis", "Invertir eje X");
             _chkInvertY.Text = Localization.T("Invert Y axis", "Invertir eje Y");
-            _chkCamGameEnable.Text = Localization.T("Enable mouse camera for this game (disable if game has native mouse look)", "Activar cámara ratón en este juego (desactívalo si el juego ya tiene cámara nativa)");
-            _chkCamGameHoriz.Text = Localization.T("Horizontal camera only (left/right arrows only)", "Solo cámara horizontal (solo flechas izq/der)");
+            _chkCamGameEnable.Text = Localization.T("Enable mouse camera for this game (turn off if game has native mouse look)", "Usar cámara con ratón en este juego (apágalo si ya tiene cámara nativa)");
+            _chkCamGameHoriz.Text = Localization.T("Horizontal camera only (left/right only)", "Solo cámara horizontal (izq./der.)");
             _lblSensX.Text = Localization.T("Horizontal Sensitivity (X):", "Sensibilidad Horizontal (X):");
             _lblSensY.Text = Localization.T("Vertical Sensitivity (Y):", "Sensibilidad Vertical (Y):");
-            _lblDeadzone.Text = Localization.T("Mouse Deadzone:", "Zona muerta del ratón:");
-            _lblRelease.Text = Localization.T("Camera hold smoothing (ms):", "Suavizado de cámara (ms):");
-            _lblWheel.Text = Localization.T("Mouse wheel pulse (ms):", "Duración pulso rueda (ms):");
+            _lblDeadzone.Text = Localization.T("Mouse Deadzone:", "Zona muerta (deadzone):");
+            _lblRelease.Text = Localization.T("Camera turn smoothing (ms):", "Suavizado de giro (ms):");
+            _lblWheel.Text = Localization.T("Mouse wheel tap duration (ms):", "Duración rueda del ratón (ms):");
             _lblCameraTip.Text = Localization.T(
                 "Tip: Games with fixed or native mouse cameras (like Bayonetta, NieR, DmC, DMC1) have per-game mouse camera OFF by default so they never conflict.",
-                "Consejo: Juegos con cámara fija o ratón nativo (Bayonetta, NieR, DmC, DMC1) traen la cámara del mod apagada por defecto para no chocar.");
+                "Consejo: Los juegos con cámara fija o ratón nativo (DMC1, Castlevania, Bayonetta, DmC) traen la cámara apagada por defecto.");
 
             // Assist / Toggle Hold / Hotkeys tab
-            _lblCharToggleHeader.Text = Localization.T("DYNAMIC TOGGLE HOLD — ACTIVE CHARACTER", "TOGGLE HOLD DINÁMICO — PERSONAJE ACTIVO");
-            _lblQolHeader.Text = Localization.T("QUALITY OF LIFE", "COMODIDAD EN PARTIDA");
-            _chkAutoPauseEsc.Text = Localization.T("Auto-pause / resume SlashKBM when pressing Esc inside a game (menu helper)", "Auto-pausar / reanudar SlashKBM al pulsar Esc en partida (menús)");
+            _lblCharToggleHeader.Text = Localization.T("1-TAP TOGGLE HOLD — ACTIVE CHARACTER", "MANTENER CON 1 CLIC (TOGGLE) — PERSONAJE");
+            _lblQolHeader.Text = Localization.T("EXTRA OPTIONS", "OPCIONES EXTRA");
+            _chkAutoPauseEsc.Text = Localization.T("Auto-pause / resume SlashKBM when pressing Esc in-game (for menus)", "Pausar / reanudar SlashKBM al pulsar Esc (útil para menús)");
 
-            _lblHotkeysHeader.Text = Localization.T("GLOBAL HOTKEYS (Rebindable to avoid trainer/overlay conflicts)", "ATAJOS GLOBALES (Reasignables para evitar conflictos con trainers)");
-            _lblHkToggle.Text = Localization.T("Enable / Pause SLASHKBM:", "Activar / Pausar SLASHKBM:");
-            _lblHkPreset.Text = Localization.T("Cycle Game Preset:", "Cambiar Esquema del Juego:");
+            _lblHotkeysHeader.Text = Localization.T("GLOBAL HOTKEYS (Rebindable to avoid trainer conflicts)", "ATAJOS GLOBALES (Cámbialos si usas dmc4_hook o DDMK)");
+            _lblHkToggle.Text = Localization.T("Enable / Pause SlashKBM:", "Activar / Pausar SlashKBM:");
+            _lblHkPreset.Text = Localization.T("Switch Game Preset:", "Cambiar Preset:");
             _lblHkCamera.Text = Localization.T("Toggle Mouse Camera:", "Activar/Apagar Cámara:");
-            _lblHkChar.Text = Localization.T("Cycle Character:", "Cambiar Personaje:");
+            _lblHkChar.Text = Localization.T("Switch Character:", "Cambiar Personaje:");
             _btnResetHotkeys.Text = Localization.T("Reset hotkeys", "Restaurar atajos");
 
             // Profile Editor tab
@@ -460,26 +460,26 @@ namespace DmcKbmMod
 
             _lblEdName.Text = Localization.T("Game Display Name:", "Nombre del Juego:");
             _lblEdProcs.Text = Localization.T("Process Names (.exe without extension, comma-separated):", "Procesos (.exe sin extensión, separados por coma):");
-            _lblEdCamKeys.Text = Localization.T("Camera Keys (Up / Down / Left / Right):", "Teclas Cámara (Arriba / Abajo / Izq / Der):");
+            _lblEdCamKeys.Text = Localization.T("Camera Keys (Up / Down / Left / Right):", "Teclas de Cámara (Arriba / Abajo / Izq / Der):");
             _chkEdEnableCam.Text = Localization.T("Enable mouse camera", "Activar cámara ratón");
             _chkEdHorizOnly.Text = Localization.T("Horizontal only", "Solo horizontal");
             _lblEdTargetKeysSub.Text = Localization.T(
-                "  In-game target keys sent to the game (DirectInput ScanCodes or native mouse buttons):",
-                "  Teclas reales enviadas al juego (ScanCodes DirectInput o botones nativos de ratón):");
+                "  In-game keys sent to the game (DirectInput ScanCodes or native mouse):",
+                "  Teclas que recibe el juego (DirectInput ScanCodes o ratón nativo):");
             _btnAddAction.Text = Localization.T("+ Add Action", "+ Añadir Acción");
 
             // Tester tab
             _btnToggleTestMode.Text = _engine.TestModeActive
-                ? Localization.T("■ Stop Test Mode", "■ Detener Modo Prueba")
-                : Localization.T("▶ Start Local Test Mode", "▶ Activar Modo Prueba Local");
-            _lblSimProfile.Text = Localization.T("Testing profile:", "Probando perfil:");
-            _btnClearLog.Text = Localization.T("Clear log", "Limpiar log");
+                ? Localization.T("■ Stop Testing", "■ Detener prueba")
+                : Localization.T("▶ Test Controls Here", "▶ Probar controles aquí");
+            _lblSimProfile.Text = Localization.T("Active profile:", "Perfil activo:");
+            _btnClearLog.Text = Localization.T("Clear log", "Limpiar");
 
             if (_trayToggleItem != null)
             {
-                _trayToggleItem.Text = Localization.T("Engine Enabled", "Motor Activado") + " (" + ModConfig.GetInputLabel(_config.HotkeyToggleMod) + ")";
-                _trayCyclePresetItem.Text = Localization.T("Cycle Preset", "Cambiar Esquema") + " (" + ModConfig.GetInputLabel(_config.HotkeySwitchPreset) + ")";
-                _trayCycleCharItem.Text = Localization.T("Cycle Character", "Cambiar Personaje") + " (" + ModConfig.GetInputLabel(_config.HotkeyCycleCharacter) + ")";
+                _trayToggleItem.Text = Localization.T("SlashKBM Enabled", "SlashKBM Activado") + " (" + ModConfig.GetInputLabel(_config.HotkeyToggleMod) + ")";
+                _trayCyclePresetItem.Text = Localization.T("Switch Preset", "Cambiar Preset") + " (" + ModConfig.GetInputLabel(_config.HotkeySwitchPreset) + ")";
+                _trayCycleCharItem.Text = Localization.T("Switch Character", "Cambiar Personaje") + " (" + ModConfig.GetInputLabel(_config.HotkeyCycleCharacter) + ")";
                 _trayCameraItem.Text = Localization.T("Mouse Camera", "Cámara Ratón") + " (" + ModConfig.GetInputLabel(_config.HotkeyToggleCamera) + ")";
                 _trayOpenItem.Text = Localization.T("Open Window", "Abrir Ventana");
                 _trayExitItem.Text = Localization.T("Exit", "Salir");
@@ -1720,7 +1720,7 @@ namespace DmcKbmMod
             _engine.TestModeProfile = g;
             _engine.TestModeActive = active;
             UpdateTestCanvasBounds();
-            _btnToggleTestMode.Text = active ? Localization.T("■ Stop Test Mode", "■ Detener Modo Prueba") : Localization.T("▶ Start Local Test Mode", "▶ Activar Modo Prueba Local");
+            _btnToggleTestMode.Text = active ? Localization.T("■ Stop Testing", "■ Detener prueba") : Localization.T("▶ Test Controls Here", "▶ Probar controles aquí");
             _btnToggleTestMode.BackColor = active ? AccentGreen : AccentCrimson;
             if (active && g != null)
             {
@@ -1783,7 +1783,7 @@ namespace DmcKbmMod
             using (var brSub = new SolidBrush(TextMuted))
             {
                 var sf = new StringFormat { Alignment = StringAlignment.Center };
-                string header = _engine.TestModeActive ? Localization.T("TEST ZONE ACTIVE", "ZONA DE PRUEBA ACTIVA") : Localization.T("TEST ZONE (INACTIVE)", "ZONA DE PRUEBA (INACTIVA)");
+                string header = _engine.TestModeActive ? Localization.T("TESTING CONTROLS", "PROBANDO CONTROLES") : Localization.T("TEST AREA", "ZONA DE PRUEBA");
                 g.DrawString(header, fTitle, brTitle, new RectangleF(8, 10, _testCanvas.Width - 16, 22), sf);
                 g.DrawString(_lastTesterAction, fSub, brSub, new RectangleF(10, _testCanvas.Height - 44, _testCanvas.Width - 20, 36), sf);
             }
@@ -1835,7 +1835,7 @@ namespace DmcKbmMod
             else if (_engine.TestModeActive)
             {
                 _lblStatusDot.ForeColor = AccentBlue;
-                _lblStatusText.Text = Localization.T("LOCAL TEST MODE ACTIVE (no real keystrokes sent)", "MODO PRUEBA LOCAL ACTIVO (sin enviar teclas reales)");
+                _lblStatusText.Text = Localization.T("TEST MODE ACTIVE (no real keys sent to games)", "PROBANDO CONTROLES (sin enviar teclas a ningún juego)");
                 _btnMasterToggle.Text = Localization.T("MOD: ACTIVE", "MOD: ACTIVO") + " (" + hkMod + ")";
                 _btnMasterToggle.BackColor = AccentGreen;
             }
@@ -1843,8 +1843,8 @@ namespace DmcKbmMod
             {
                 _lblStatusDot.ForeColor = AccentAmber;
                 _lblStatusText.Text = Localization.T(
-                    "Waiting — Listening for " + _config.Games.Count + " game profiles in profiles/*.ini",
-                    "En espera — Escuchando " + _config.Games.Count + " perfiles de juegos en profiles/*.ini");
+                    "Ready — Waiting for a game (" + _config.Games.Count + " profiles loaded)",
+                    "En espera — Abre cualquier juego (" + _config.Games.Count + " perfiles listos)");
                 _btnMasterToggle.Text = Localization.T("MOD: ACTIVE", "MOD: ACTIVO") + " (" + hkMod + ")";
                 _btnMasterToggle.BackColor = AccentGreen;
             }
