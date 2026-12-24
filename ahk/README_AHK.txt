@@ -1,18 +1,23 @@
 ====================================================================
-DMC KBM Mod — AutoHotkey v2 Edition (v1.0.2)
+DMC KBM Mod — AutoHotkey v2 Edition (v1.1.0)
+NEW in v1.1.0: Full Live Key & Mouse Rebinding (Primary + Secondary
+bindings for both DMC5 & Classic presets + customizable In-Game Keys)
 Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), and DmC (2013)
-100% Plain-Text Script (0 compiled .exe files — 0/67 VirusTotal)
+100% Plain-Text Script (0 compiled .exe files — Safe to Use)
 ====================================================================
 
 ENGLISH
 -------
 1. Install official AutoHotkey v2.0+ from https://www.autohotkey.com/
-   (Wait: make sure it is v2.0, not v1.1)
-2. Extract this ZIP anywhere on your PC (do NOT need to put it in the game folder).
+   (Important: make sure it is v2.0, not v1.1)
+2. Extract this ZIP anywhere on your PC (no need to put it in the game folder).
 3. Double-click "DMC_KBM_Mod.ahk".
 4. Pick "DMC5 Style" or "Classic Style" (or switch in-game anytime with F2).
-5. Launch Devil May Cry 4 / Special Edition, DMC HD Collection, or DmC (2013)
-   using the game's default keyboard bindings.
+5. Click any key/mouse button under "Controls (Rebind)" to customize your inputs
+   live (keyboard, mouse buttons, or scroll wheel; Del to clear, Esc to cancel).
+   All settings save automatically to "dmc_kbm_ahk.ini".
+6. Launch Devil May Cry 4 / Special Edition or DMC HD Collection using default
+   in-game keyboard controls (or edit target keys under "In-Game Target Keys").
 
 In-Game Hotkeys:
   F1 = Enable / Pause mod
@@ -20,8 +25,8 @@ In-Game Hotkeys:
   F3 = Toggle mouse camera On / Off
 
 Tip: If Steam or the game runs as Administrator, click "Run Admin" inside the mod.
-Want a standalone .exe without installing AutoHotkey? Download the open-source C#
-release from GitHub: https://github.com/aanderdc/dmc-kbm-mod/releases
+Standalone C# .exe (no AutoHotkey needed) + full source code on GitHub:
+https://github.com/aanderdc/dmc-kbm-mod/releases
 
 --------------------------------------------------------------------
 
@@ -32,8 +37,11 @@ ESPAÑOL
 2. Descomprime este ZIP en cualquier carpeta de tu PC (no hace falta meterlo en la carpeta del juego).
 3. Haz doble clic en "DMC_KBM_Mod.ahk".
 4. Elige "Estilo DMC5" o "Estilo Clásico" (o cámbialo en partida con F2).
-5. Abre Devil May Cry 4 / Special Edition, DMC HD Collection o DmC (2013)
-   con sus controles de teclado por defecto.
+5. Haz clic en cualquier botón en "Controles (Reasignar)" para cambiar cualquier
+   tecla, botón del ratón o rueda al instante (Supr borra, Esc cancela).
+   Todo se guarda automáticamente en "dmc_kbm_ahk.ini".
+6. Abre Devil May Cry 4 / Special Edition o DMC HD Collection con sus controles
+   por defecto (o ajusta las teclas internas en la pestaña "Teclas del Juego").
 
 Atajos en partida:
   F1 = Activar / Pausar el mod
@@ -41,5 +49,5 @@ Atajos en partida:
   F3 = Activar / Desactivar cámara con ratón
 
 Consejo: Si Steam o el juego se ejecutan como Administrador, pulsa "Modo Admin" en el mod.
-¿Prefieres un .exe portable sin instalar AutoHotkey? Descarga la versión C# open-source
-desde GitHub Releases: https://github.com/aanderdc/dmc-kbm-mod/releases
+¿Prefieres el .exe portable sin instalar AutoHotkey? Código fuente y releases en GitHub:
+https://github.com/aanderdc/dmc-kbm-mod/releases
