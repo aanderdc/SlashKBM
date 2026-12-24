@@ -6,49 +6,6 @@ using System.Text;
 
 namespace DmcKbmMod
 {
-    public enum PresetType
-    {
-        Dmc5Style = 0,
-        ClassicStyle = 1
-    }
-
-    public enum CharacterType
-    {
-        Default = 0,
-        Nero = 1,
-        Dante = 2,
-        Vergil = 3,
-        Lady = 4,
-        Trish = 5,
-        Lucia = 6
-    }
-
-    public enum PresetOverrideMode
-    {
-        Inherit = 0,
-        ForceDmc5 = 1,
-        ForceClassic = 2
-    }
-
-    public enum GameAction
-    {
-        Melee,
-        Gun,
-        StyleOrBuster,
-        Jump,
-        LockOn,
-        DevilTrigger,
-        ChangeGunOrExceed,
-        ChangeSword,
-        CameraReset,
-        ChangeTarget,
-        Taunt,
-        CameraUp,
-        CameraDown,
-        CameraLeft,
-        CameraRight
-    }
-
     public enum InputCode
     {
         None = 0,
@@ -79,16 +36,8 @@ namespace DmcKbmMod
         Insert = 0x2D,
         Delete = 0x2E,
 
-        D0 = 0x30,
-        D1 = 0x31,
-        D2 = 0x32,
-        D3 = 0x33,
-        D4 = 0x34,
-        D5 = 0x35,
-        D6 = 0x36,
-        D7 = 0x37,
-        D8 = 0x38,
-        D9 = 0x39,
+        D0 = 0x30, D1 = 0x31, D2 = 0x32, D3 = 0x33, D4 = 0x34,
+        D5 = 0x35, D6 = 0x36, D7 = 0x37, D8 = 0x38, D9 = 0x39,
 
         A = 0x41, B = 0x42, C = 0x43, D = 0x44, E = 0x45, F = 0x46, G = 0x47,
         H = 0x48, I = 0x49, J = 0x4A, K = 0x4B, L = 0x4C, M = 0x4D, N = 0x4E,
@@ -101,12 +50,9 @@ namespace DmcKbmMod
         F1 = 0x70, F2 = 0x71, F3 = 0x72, F4 = 0x73, F5 = 0x74, F6 = 0x75,
         F7 = 0x76, F8 = 0x77, F9 = 0x78, F10 = 0x79, F11 = 0x7A, F12 = 0x7B,
 
-        LShift = 0xA0,
-        RShift = 0xA1,
-        LCtrl = 0xA2,
-        RCtrl = 0xA3,
-        LAlt = 0xA4,
-        RAlt = 0xA5
+        LShift = 0xA0, RShift = 0xA1,
+        LCtrl = 0xA2, RCtrl = 0xA3,
+        LAlt = 0xA4, RAlt = 0xA5
     }
 
     public class ActionBinding
@@ -119,66 +65,450 @@ namespace DmcKbmMod
             Primary = primary;
             Secondary = secondary;
         }
-    }
 
-    public class CharacterSettings
-    {
-        public CharacterType Character { get; set; }
-        public bool OverrideToggleLockOn { get; set; }
-        public bool ToggleLockOn { get; set; }
-        public bool OverrideToggleGunHold { get; set; }
-        public bool ToggleGunHold { get; set; }
-        public bool SwapLmbGunAndMelee { get; set; } // Handy for Lady
-
-        public CharacterSettings(CharacterType ch)
+        public ActionBinding Clone()
         {
-            Character = ch;
+            return new ActionBinding(Primary, Secondary);
         }
     }
 
+    // Fully dynamic action definition loaded from profiles/<game>.ini
+    public class ActionDef
+    {
+        public string Id { get; set; }
+        public string LabelEn { get; set; }
+        public string LabelEs { get; set; }
+        public InputCode TargetKey { get; set; }
+
+        public string DisplayLabel { get { return Localization.T(LabelEn, LabelEs); } }
+
+        public ActionDef(string id, string en, string es, InputCode target)
+        {
+            Id = id;
+            LabelEn = en;
+            LabelEs = string.IsNullOrEmpty(es) ? en : es;
+            TargetKey = target;
+        }
+    }
+
+    // Dynamic preset definition per game (supports 1, 2, or N presets!)
+    public class PresetDef
+    {
+        public string Id { get; set; }
+        public string LabelEn { get; set; }
+        public string LabelEs { get; set; }
+        public Dictionary<string, ActionBinding> Bindings { get; set; }
+
+        public string DisplayLabel { get { return Localization.T(LabelEn, LabelEs); } }
+
+        public PresetDef(string id, string en, string es)
+        {
+            Id = id;
+            LabelEn = en;
+            LabelEs = string.IsNullOrEmpty(es) ? en : es;
+            Bindings = new Dictionary<string, ActionBinding>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    // Dynamic character definition per game
+    public class CharacterDef
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string HintEn { get; set; }
+        public string HintEs { get; set; }
+        public string ForcePresetId { get; set; }
+        public HashSet<string> ToggleActions { get; set; }
+        public List<Tuple<string, string>> SwapActions { get; set; }
+        public Dictionary<string, ActionBinding> Overrides { get; set; }
+
+        public string DisplayHint { get { return Localization.T(HintEn, HintEs); } }
+
+        public CharacterDef(string id, string name)
+        {
+            Id = id;
+            Name = name;
+            HintEn = "";
+            HintEs = "";
+            ForcePresetId = "";
+            ToggleActions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            SwapActions = new List<Tuple<string, string>>();
+            Overrides = new Dictionary<string, ActionBinding>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    // Complete self-contained game profile loaded from profiles/<id>.ini
     public class GameProfile
     {
         public string Id { get; set; }
-        public string DisplayName { get; set; }
+        public string Name { get; set; }
+        public string Author { get; set; }
+        public string NotesEn { get; set; }
+        public string NotesEs { get; set; }
+        public string FilePath { get; set; }
+
         public List<string> ProcessNames { get; set; }
         public bool EnableMouseCamera { get; set; }
         public bool HorizontalOnlyCamera { get; set; }
-        public PresetOverrideMode PresetOverride { get; set; }
-        public CharacterType LastCharacter { get; set; }
-        public List<CharacterType> Roster { get; set; }
-        public Dictionary<GameAction, InputCode> GameKeys { get; set; }
+
+        public InputCode CameraUpKey { get; set; }
+        public InputCode CameraDownKey { get; set; }
+        public InputCode CameraLeftKey { get; set; }
+        public InputCode CameraRightKey { get; set; }
+
+        public string DefaultPresetId { get; set; }
+        public string DefaultCharacterId { get; set; }
+        public string ActivePresetId { get; set; }
+        public string ActiveCharacterId { get; set; }
+
+        public List<ActionDef> Actions { get; set; }
+        public List<PresetDef> Presets { get; set; }
+        public List<CharacterDef> Characters { get; set; }
+
+        public string DisplayNotes { get { return Localization.T(NotesEn, NotesEs); } }
 
         public GameProfile()
         {
+            Id = "custom";
+            Name = "Custom Game";
+            Author = "Community";
+            NotesEn = "";
+            NotesEs = "";
+            FilePath = "";
             ProcessNames = new List<string>();
-            GameKeys = new Dictionary<GameAction, InputCode>();
-            Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante };
             EnableMouseCamera = true;
             HorizontalOnlyCamera = false;
-            PresetOverride = PresetOverrideMode.Inherit;
-            LastCharacter = CharacterType.Dante;
+            CameraUpKey = InputCode.Up;
+            CameraDownKey = InputCode.Down;
+            CameraLeftKey = InputCode.Left;
+            CameraRightKey = InputCode.Right;
+            DefaultPresetId = "";
+            DefaultCharacterId = "";
+            ActivePresetId = "";
+            ActiveCharacterId = "";
+            Actions = new List<ActionDef>();
+            Presets = new List<PresetDef>();
+            Characters = new List<CharacterDef>();
+        }
+
+        public ActionDef FindAction(string actionId)
+        {
+            if (string.IsNullOrEmpty(actionId)) return null;
+            for (int i = 0; i < Actions.Count; i++)
+                if (Actions[i].Id.Equals(actionId, StringComparison.OrdinalIgnoreCase))
+                    return Actions[i];
+            return null;
+        }
+
+        public PresetDef FindPreset(string presetId)
+        {
+            if (Presets.Count == 0) return null;
+            if (!string.IsNullOrEmpty(presetId))
+            {
+                for (int i = 0; i < Presets.Count; i++)
+                    if (Presets[i].Id.Equals(presetId, StringComparison.OrdinalIgnoreCase))
+                        return Presets[i];
+            }
+            return Presets[0];
+        }
+
+        public CharacterDef FindCharacter(string charId)
+        {
+            if (Characters.Count == 0) return null;
+            if (!string.IsNullOrEmpty(charId))
+            {
+                for (int i = 0; i < Characters.Count; i++)
+                    if (Characters[i].Id.Equals(charId, StringComparison.OrdinalIgnoreCase))
+                        return Characters[i];
+            }
+            return Characters[0];
+        }
+
+        public CharacterDef GetActiveCharacter()
+        {
+            return FindCharacter(!string.IsNullOrEmpty(ActiveCharacterId) ? ActiveCharacterId : DefaultCharacterId);
+        }
+
+        public PresetDef GetEffectivePreset()
+        {
+            CharacterDef ch = GetActiveCharacter();
+            if (ch != null && !string.IsNullOrEmpty(ch.ForcePresetId))
+            {
+                PresetDef forced = FindPreset(ch.ForcePresetId);
+                if (forced != null) return forced;
+            }
+            return FindPreset(!string.IsNullOrEmpty(ActivePresetId) ? ActivePresetId : DefaultPresetId);
+        }
+
+        // Load a game profile from a community .ini file
+        public static GameProfile LoadFromIni(string path)
+        {
+            var gp = new GameProfile { FilePath = path };
+            string fileId = Path.GetFileNameWithoutExtension(path);
+            gp.Id = fileId;
+            gp.Name = fileId;
+
+            string section = "";
+            PresetDef curPreset = null;
+            CharacterDef curChar = null;
+
+            foreach (string rawLine in File.ReadAllLines(path, Encoding.UTF8))
+            {
+                string line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#"))
+                    continue;
+
+                if (line.StartsWith("[") && line.EndsWith("]"))
+                {
+                    section = line.Substring(1, line.Length - 2).Trim();
+                    curPreset = null;
+                    curChar = null;
+
+                    if (section.StartsWith("Preset.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string pid = section.Substring(7).Trim();
+                        curPreset = gp.FindPreset(pid);
+                        if (curPreset == null || !curPreset.Id.Equals(pid, StringComparison.OrdinalIgnoreCase))
+                        {
+                            curPreset = new PresetDef(pid, pid, pid);
+                            gp.Presets.Add(curPreset);
+                        }
+                    }
+                    else if (section.StartsWith("Character.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string cid = section.Substring(10).Trim();
+                        curChar = gp.FindCharacter(cid);
+                        if (curChar == null || !curChar.Id.Equals(cid, StringComparison.OrdinalIgnoreCase))
+                        {
+                            curChar = new CharacterDef(cid, cid);
+                            gp.Characters.Add(curChar);
+                        }
+                    }
+                    continue;
+                }
+
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = line.Substring(0, eq).Trim();
+                string val = line.Substring(eq + 1).Trim();
+
+                if (section.Equals("Game", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (key.Equals("Id", StringComparison.OrdinalIgnoreCase)) gp.Id = val;
+                    else if (key.Equals("Name", StringComparison.OrdinalIgnoreCase)) gp.Name = val;
+                    else if (key.Equals("Author", StringComparison.OrdinalIgnoreCase)) gp.Author = val;
+                    else if (key.Equals("Notes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string[] np = val.Split('|');
+                        gp.NotesEn = np[0].Trim();
+                        gp.NotesEs = np.Length > 1 ? np[1].Trim() : gp.NotesEn;
+                    }
+                    else if (key.Equals("Processes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        gp.ProcessNames.Clear();
+                        foreach (string p in val.Split(','))
+                        {
+                            string c = p.Trim();
+                            if (c.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                                c = c.Substring(0, c.Length - 4);
+                            if (c.Length > 0) gp.ProcessNames.Add(c);
+                        }
+                    }
+                    else if (key.Equals("EnableMouseCamera", StringComparison.OrdinalIgnoreCase))
+                        gp.EnableMouseCamera = ModConfig.ParseBool(val, gp.EnableMouseCamera);
+                    else if (key.Equals("HorizontalOnlyCamera", StringComparison.OrdinalIgnoreCase))
+                        gp.HorizontalOnlyCamera = ModConfig.ParseBool(val, gp.HorizontalOnlyCamera);
+                    else if (key.Equals("DefaultPreset", StringComparison.OrdinalIgnoreCase))
+                        gp.DefaultPresetId = val;
+                    else if (key.Equals("DefaultCharacter", StringComparison.OrdinalIgnoreCase))
+                        gp.DefaultCharacterId = val;
+                    else if (key.Equals("CameraKeys", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string[] ck = val.Split(',');
+                        if (ck.Length >= 4)
+                        {
+                            gp.CameraUpKey = ModConfig.ParseInputCode(ck[0]);
+                            gp.CameraDownKey = ModConfig.ParseInputCode(ck[1]);
+                            gp.CameraLeftKey = ModConfig.ParseInputCode(ck[2]);
+                            gp.CameraRightKey = ModConfig.ParseInputCode(ck[3]);
+                        }
+                    }
+                }
+                else if (section.Equals("Actions", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Format: ActionId = English Label | Spanish Label | TargetKey
+                    // Or simplified: ActionId = Label | TargetKey
+                    string[] parts = val.Split('|');
+                    if (parts.Length >= 3)
+                    {
+                        gp.Actions.Add(new ActionDef(key, parts[0].Trim(), parts[1].Trim(), ModConfig.ParseInputCode(parts[2])));
+                    }
+                    else if (parts.Length == 2)
+                    {
+                        gp.Actions.Add(new ActionDef(key, parts[0].Trim(), parts[0].Trim(), ModConfig.ParseInputCode(parts[1])));
+                    }
+                }
+                else if (curPreset != null)
+                {
+                    if (key.Equals("Label", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string[] lp = val.Split('|');
+                        curPreset.LabelEn = lp[0].Trim();
+                        curPreset.LabelEs = lp.Length > 1 ? lp[1].Trim() : curPreset.LabelEn;
+                    }
+                    else
+                    {
+                        curPreset.Bindings[key] = ParseBindingPair(val);
+                    }
+                }
+                else if (curChar != null)
+                {
+                    if (key.Equals("Name", StringComparison.OrdinalIgnoreCase)) curChar.Name = val;
+                    else if (key.Equals("Hint", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string[] hp = val.Split('|');
+                        curChar.HintEn = hp[0].Trim();
+                        curChar.HintEs = hp.Length > 1 ? hp[1].Trim() : curChar.HintEn;
+                    }
+                    else if (key.Equals("ForcePreset", StringComparison.OrdinalIgnoreCase)) curChar.ForcePresetId = val;
+                    else if (key.Equals("ToggleActions", StringComparison.OrdinalIgnoreCase))
+                    {
+                        curChar.ToggleActions.Clear();
+                        foreach (string ta in val.Split(','))
+                        {
+                            string t = ta.Trim();
+                            if (t.Length > 0) curChar.ToggleActions.Add(t);
+                        }
+                    }
+                    else if (key.Equals("SwapActions", StringComparison.OrdinalIgnoreCase))
+                    {
+                        curChar.SwapActions.Clear();
+                        foreach (string sw in val.Split(','))
+                        {
+                            string[] ab = sw.Split(':');
+                            if (ab.Length == 2 && ab[0].Trim().Length > 0 && ab[1].Trim().Length > 0)
+                                curChar.SwapActions.Add(Tuple.Create(ab[0].Trim(), ab[1].Trim()));
+                        }
+                    }
+                    else if (key.StartsWith("Override.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string actId = key.Substring(9).Trim();
+                        if (actId.Length > 0) curChar.Overrides[actId] = ParseBindingPair(val);
+                    }
+                }
+            }
+
+            if (gp.Presets.Count == 0)
+                gp.Presets.Add(new PresetDef("Default", "Default Layout", "Esquema Predeterminado"));
+            if (gp.Characters.Count == 0)
+                gp.Characters.Add(new CharacterDef("Default", "Default"));
+
+            if (string.IsNullOrEmpty(gp.DefaultPresetId)) gp.DefaultPresetId = gp.Presets[0].Id;
+            if (string.IsNullOrEmpty(gp.DefaultCharacterId)) gp.DefaultCharacterId = gp.Characters[0].Id;
+            gp.ActivePresetId = gp.DefaultPresetId;
+            gp.ActiveCharacterId = gp.DefaultCharacterId;
+
+            return gp;
+        }
+
+        public void SaveToIni(string path = null)
+        {
+            string dest = string.IsNullOrEmpty(path) ? FilePath : path;
+            if (string.IsNullOrEmpty(dest)) return;
+
+            var sb = new StringBuilder();
+            sb.AppendLine("; =============================================================================");
+            sb.AppendLine("; SlashKBM Game Profile: " + Name);
+            sb.AppendLine("; Community-editable .ini profile. Drop into profiles/ folder to use.");
+            sb.AppendLine("; =============================================================================");
+            sb.AppendLine();
+
+            sb.AppendLine("[Game]");
+            sb.AppendLine("Id=" + Id);
+            sb.AppendLine("Name=" + Name);
+            sb.AppendLine("Author=" + Author);
+            if (!string.IsNullOrEmpty(NotesEn) || !string.IsNullOrEmpty(NotesEs))
+                sb.AppendLine("Notes=" + NotesEn + " | " + NotesEs);
+            sb.AppendLine("Processes=" + string.Join(",", ProcessNames.ToArray()));
+            sb.AppendLine("EnableMouseCamera=" + EnableMouseCamera.ToString().ToLowerInvariant());
+            sb.AppendLine("HorizontalOnlyCamera=" + HorizontalOnlyCamera.ToString().ToLowerInvariant());
+            sb.AppendLine("DefaultPreset=" + (!string.IsNullOrEmpty(ActivePresetId) ? ActivePresetId : DefaultPresetId));
+            sb.AppendLine("DefaultCharacter=" + (!string.IsNullOrEmpty(ActiveCharacterId) ? ActiveCharacterId : DefaultCharacterId));
+            sb.AppendLine("CameraKeys=" + CameraUpKey + "," + CameraDownKey + "," + CameraLeftKey + "," + CameraRightKey);
+            sb.AppendLine();
+
+            sb.AppendLine("[Actions]");
+            sb.AppendLine("; Format: ActionId=English Label | Spanish Label | InGameKey");
+            foreach (var a in Actions)
+            {
+                sb.AppendLine(a.Id + "=" + a.LabelEn + " | " + a.LabelEs + " | " + a.TargetKey);
+            }
+            sb.AppendLine();
+
+            foreach (var p in Presets)
+            {
+                sb.AppendLine("[Preset." + p.Id + "]");
+                sb.AppendLine("Label=" + p.LabelEn + " | " + p.LabelEs);
+                foreach (var a in Actions)
+                {
+                    ActionBinding b;
+                    if (!p.Bindings.TryGetValue(a.Id, out b)) b = new ActionBinding();
+                    sb.AppendLine(a.Id + "=" + b.Primary + "," + b.Secondary);
+                }
+                sb.AppendLine();
+            }
+
+            foreach (var c in Characters)
+            {
+                sb.AppendLine("[Character." + c.Id + "]");
+                sb.AppendLine("Name=" + c.Name);
+                sb.AppendLine("Hint=" + c.HintEn + " | " + c.HintEs);
+                if (!string.IsNullOrEmpty(c.ForcePresetId))
+                    sb.AppendLine("ForcePreset=" + c.ForcePresetId);
+                sb.AppendLine("ToggleActions=" + string.Join(",", new List<string>(c.ToggleActions).ToArray()));
+                if (c.SwapActions.Count > 0)
+                {
+                    var swList = new List<string>();
+                    foreach (var sw in c.SwapActions) swList.Add(sw.Item1 + ":" + sw.Item2);
+                    sb.AppendLine("SwapActions=" + string.Join(",", swList.ToArray()));
+                }
+                foreach (var ov in c.Overrides)
+                {
+                    sb.AppendLine("Override." + ov.Key + "=" + ov.Value.Primary + "," + ov.Value.Secondary);
+                }
+                sb.AppendLine();
+            }
+
+            string dir = Path.GetDirectoryName(dest);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(dest, sb.ToString(), Encoding.UTF8);
+            FilePath = dest;
+        }
+
+        private static ActionBinding ParseBindingPair(string val)
+        {
+            string[] parts = val.Split(',');
+            InputCode p1 = parts.Length > 0 ? ModConfig.ParseInputCode(parts[0]) : InputCode.None;
+            InputCode p2 = parts.Length > 1 ? ModConfig.ParseInputCode(parts[1]) : InputCode.None;
+            return new ActionBinding(p1, p2);
         }
     }
 
+    // Global engine settings + dynamic profile loader from profiles/*.ini
     public class ModConfig
     {
-        public const string CurrentVersion = "1.4.0";
+        public const string AppName = "SlashKBM";
+        public const string CurrentVersion = "2.0.0";
 
         public string Language { get; set; }
-        public PresetType ActivePreset { get; set; }
-        public CharacterType ActiveCharacter { get; set; }
         public bool StartEnabled { get; set; }
         public bool ShowOverlayToast { get; set; }
         public bool LockCursorToGame { get; set; }
         public bool MouseCameraMasterEnabled { get; set; }
         public bool ProportionalCamera { get; set; }
-
-        // Global Assist / QoL options
-        public bool ToggleLockOn { get; set; }
-        public bool ToggleGunHold { get; set; }
         public bool AutoPauseOnEsc { get; set; }
+        public string SelectedGameId { get; set; }
 
-        // Mouse camera tuning
         public double MouseSensitivityX { get; set; }
         public double MouseSensitivityY { get; set; }
         public int MouseDeadzone { get; set; }
@@ -187,31 +517,24 @@ namespace DmcKbmMod
         public bool InvertCameraX { get; set; }
         public bool InvertCameraY { get; set; }
 
-        // Configurable Global Hotkeys (prevents conflicts with dmc4_hook / DDMK)
         public InputCode HotkeyToggleMod { get; set; }
         public InputCode HotkeySwitchPreset { get; set; }
         public InputCode HotkeyToggleCamera { get; set; }
         public InputCode HotkeyCycleCharacter { get; set; }
 
-        public Dictionary<GameAction, ActionBinding> Dmc5Preset { get; set; }
-        public Dictionary<GameAction, ActionBinding> ClassicPreset { get; set; }
-        public Dictionary<CharacterType, CharacterSettings> Characters { get; set; }
         public List<GameProfile> Games { get; set; }
+        public string ProfilesDirectory { get; set; }
 
         public ModConfig()
         {
             Language = "auto";
-            ActivePreset = PresetType.Dmc5Style;
-            ActiveCharacter = CharacterType.Default;
             StartEnabled = true;
             ShowOverlayToast = true;
             LockCursorToGame = true;
             MouseCameraMasterEnabled = true;
             ProportionalCamera = false;
-
-            ToggleLockOn = false;
-            ToggleGunHold = false;
             AutoPauseOnEsc = false;
+            SelectedGameId = "dmc4se";
 
             MouseSensitivityX = 1.0;
             MouseSensitivityY = 0.85;
@@ -226,39 +549,8 @@ namespace DmcKbmMod
             HotkeyToggleCamera = InputCode.F3;
             HotkeyCycleCharacter = InputCode.F4;
 
-            Dmc5Preset = CreateDefaultDmc5Preset();
-            ClassicPreset = CreateDefaultClassicPreset();
-            Characters = CreateDefaultCharacters();
-            Games = CreateDefaultGames();
-        }
-
-        public Dictionary<GameAction, ActionBinding> GetPresetBindings(PresetType preset)
-        {
-            return preset == PresetType.Dmc5Style ? Dmc5Preset : ClassicPreset;
-        }
-
-        public bool GetEffectiveToggleLockOn()
-        {
-            CharacterSettings cs;
-            if (Characters.TryGetValue(ActiveCharacter, out cs) && cs.OverrideToggleLockOn)
-                return cs.ToggleLockOn;
-            return ToggleLockOn;
-        }
-
-        public bool GetEffectiveToggleGunHold()
-        {
-            CharacterSettings cs;
-            if (Characters.TryGetValue(ActiveCharacter, out cs) && cs.OverrideToggleGunHold)
-                return cs.ToggleGunHold;
-            return ToggleGunHold;
-        }
-
-        public bool GetEffectiveSwapGunMelee()
-        {
-            CharacterSettings cs;
-            if (Characters.TryGetValue(ActiveCharacter, out cs))
-                return cs.SwapLmbGunAndMelee;
-            return false;
+            Games = new List<GameProfile>();
+            ProfilesDirectory = "";
         }
 
         public bool IsReservedGlobalHotkey(InputCode code)
@@ -270,214 +562,210 @@ namespace DmcKbmMod
                    code == HotkeyCycleCharacter;
         }
 
-        public PresetType GetEffectivePresetForGame(GameProfile game)
+        public GameProfile FindGameById(string id)
         {
-            if (game != null)
+            if (Games.Count == 0) return null;
+            if (!string.IsNullOrEmpty(id))
             {
-                if (game.PresetOverride == PresetOverrideMode.ForceClassic) return PresetType.ClassicStyle;
-                if (game.PresetOverride == PresetOverrideMode.ForceDmc5) return PresetType.Dmc5Style;
+                for (int i = 0; i < Games.Count; i++)
+                    if (Games[i].Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+                        return Games[i];
             }
-            return ActivePreset;
+            return Games[0];
         }
 
-        public static Dictionary<CharacterType, CharacterSettings> CreateDefaultCharacters()
+        public void ReloadProfilesFromDirectory(string profilesDir)
         {
-            return new Dictionary<CharacterType, CharacterSettings>
+            ProfilesDirectory = profilesDir;
+            var loaded = new List<GameProfile>();
+
+            if (!string.IsNullOrEmpty(profilesDir) && Directory.Exists(profilesDir))
             {
-                { CharacterType.Default, new CharacterSettings(CharacterType.Default) },
-                { CharacterType.Nero, new CharacterSettings(CharacterType.Nero) { OverrideToggleGunHold = true, ToggleGunHold = true } },
-                { CharacterType.Dante, new CharacterSettings(CharacterType.Dante) { OverrideToggleGunHold = true, ToggleGunHold = false } },
-                { CharacterType.Vergil, new CharacterSettings(CharacterType.Vergil) { OverrideToggleGunHold = true, ToggleGunHold = true } },
-                { CharacterType.Lady, new CharacterSettings(CharacterType.Lady) { SwapLmbGunAndMelee = true } },
-                { CharacterType.Trish, new CharacterSettings(CharacterType.Trish) },
-                { CharacterType.Lucia, new CharacterSettings(CharacterType.Lucia) }
-            };
+                string[] files = Directory.GetFiles(profilesDir, "*.ini");
+                Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+                foreach (string f in files)
+                {
+                    string fname = Path.GetFileName(f);
+                    // Files starting with "_" (like _TEMPLATE.ini) are documentation templates, not active games
+                    if (fname.StartsWith("_")) continue;
+                    try
+                    {
+                        GameProfile gp = GameProfile.LoadFromIni(f);
+                        if (gp != null && gp.Actions.Count > 0)
+                            loaded.Add(gp);
+                    }
+                    catch
+                    {
+                        // Skip malformed community INI safely without crashing app
+                    }
+                }
+            }
+
+            if (loaded.Count == 0)
+            {
+                // Fallback built-in starter profile if profiles/ folder is empty
+                loaded.Add(CreateFallbackProfile());
+            }
+
+            Games = loaded;
         }
 
-        public static Dictionary<GameAction, ActionBinding> CreateDefaultDmc5Preset()
+        public static GameProfile CreateFallbackProfile()
         {
-            return new Dictionary<GameAction, ActionBinding>
+            var gp = new GameProfile
             {
-                { GameAction.Melee, new ActionBinding(InputCode.MouseLeft, InputCode.None) },
-                { GameAction.StyleOrBuster, new ActionBinding(InputCode.MouseRight, InputCode.None) },
-                { GameAction.Gun, new ActionBinding(InputCode.MouseX1, InputCode.MouseMiddle) },
-                { GameAction.Jump, new ActionBinding(InputCode.Space, InputCode.None) },
-                { GameAction.LockOn, new ActionBinding(InputCode.LShift, InputCode.None) },
-                { GameAction.DevilTrigger, new ActionBinding(InputCode.F, InputCode.None) },
-                { GameAction.ChangeGunOrExceed, new ActionBinding(InputCode.Q, InputCode.MouseWheelUp) },
-                { GameAction.ChangeSword, new ActionBinding(InputCode.E, InputCode.MouseWheelDown) },
-                { GameAction.CameraReset, new ActionBinding(InputCode.MouseX2, InputCode.R) },
-                { GameAction.ChangeTarget, new ActionBinding(InputCode.Tab, InputCode.C) },
-                { GameAction.Taunt, new ActionBinding(InputCode.V, InputCode.None) }
-            };
-        }
-
-        public static Dictionary<GameAction, ActionBinding> CreateDefaultClassicPreset()
-        {
-            return new Dictionary<GameAction, ActionBinding>
-            {
-                { GameAction.Melee, new ActionBinding(InputCode.MouseLeft, InputCode.None) },
-                { GameAction.Gun, new ActionBinding(InputCode.MouseRight, InputCode.None) },
-                { GameAction.StyleOrBuster, new ActionBinding(InputCode.MouseX1, InputCode.MouseMiddle) },
-                { GameAction.Jump, new ActionBinding(InputCode.Space, InputCode.None) },
-                { GameAction.LockOn, new ActionBinding(InputCode.LShift, InputCode.None) },
-                { GameAction.DevilTrigger, new ActionBinding(InputCode.F, InputCode.None) },
-                { GameAction.ChangeGunOrExceed, new ActionBinding(InputCode.Q, InputCode.MouseWheelUp) },
-                { GameAction.ChangeSword, new ActionBinding(InputCode.E, InputCode.MouseWheelDown) },
-                { GameAction.CameraReset, new ActionBinding(InputCode.MouseX2, InputCode.R) },
-                { GameAction.ChangeTarget, new ActionBinding(InputCode.Tab, InputCode.C) },
-                { GameAction.Taunt, new ActionBinding(InputCode.V, InputCode.None) }
-            };
-        }
-
-        public static List<GameProfile> CreateDefaultGames()
-        {
-            var dmc4 = new GameProfile
-            {
-                Id = "DMC4",
-                DisplayName = "Devil May Cry 4 / Special Edition",
+                Id = "dmc4se",
+                Name = "Devil May Cry 4 / Special Edition",
+                Author = "Anderdraco",
                 ProcessNames = new List<string> { "DevilMayCry4SpecialEdition", "DevilMayCry4_DX9", "DevilMayCry4_DX10" },
                 EnableMouseCamera = true,
                 HorizontalOnlyCamera = false,
-                PresetOverride = PresetOverrideMode.Inherit,
-                LastCharacter = CharacterType.Nero,
-                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Nero, CharacterType.Dante, CharacterType.Vergil, CharacterType.Lady, CharacterType.Trish },
-                GameKeys = new Dictionary<GameAction, InputCode>
+                DefaultPresetId = "DMC5",
+                DefaultCharacterId = "Nero",
+                ActivePresetId = "DMC5",
+                ActiveCharacterId = "Nero"
+            };
+            gp.Actions.Add(new ActionDef("Melee", "Sword / Melee", "Espada / Melee", InputCode.I));
+            gp.Actions.Add(new ActionDef("Style", "Devil Bringer / Style", "Devil Bringer / Estilo", InputCode.L));
+            gp.Actions.Add(new ActionDef("Gun", "Gun / Shoot", "Pistola / Disparo", InputCode.J));
+            gp.Actions.Add(new ActionDef("Jump", "Jump", "Saltar", InputCode.K));
+            gp.Actions.Add(new ActionDef("LockOn", "Lock-On", "Fijar Objetivo", InputCode.Space));
+
+            var p1 = new PresetDef("DMC5", "DMC5 Style", "Estilo DMC5");
+            p1.Bindings["Melee"] = new ActionBinding(InputCode.MouseLeft);
+            p1.Bindings["Style"] = new ActionBinding(InputCode.MouseRight);
+            p1.Bindings["Gun"] = new ActionBinding(InputCode.MouseX1, InputCode.MouseMiddle);
+            p1.Bindings["Jump"] = new ActionBinding(InputCode.Space);
+            p1.Bindings["LockOn"] = new ActionBinding(InputCode.LShift);
+            gp.Presets.Add(p1);
+
+            var c1 = new CharacterDef("Nero", "Nero") { HintEn = "Default starter profile", HintEs = "Perfil inicial" };
+            c1.ToggleActions.Add("Gun");
+            gp.Characters.Add(c1);
+            return gp;
+        }
+
+        public void SaveSettings(string settingsPath)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("; SlashKBM v" + CurrentVersion + " — Global Engine Settings");
+            sb.AppendLine("; Game-specific profiles live in the profiles/ folder (*.ini)");
+            sb.AppendLine();
+
+            sb.AppendLine("[General]");
+            sb.AppendLine("Language=" + (string.IsNullOrEmpty(Language) ? "auto" : Language));
+            sb.AppendLine("StartEnabled=" + StartEnabled);
+            sb.AppendLine("ShowOverlayToast=" + ShowOverlayToast);
+            sb.AppendLine("LockCursorToGame=" + LockCursorToGame);
+            sb.AppendLine("MouseCameraMasterEnabled=" + MouseCameraMasterEnabled);
+            sb.AppendLine("ProportionalCamera=" + ProportionalCamera);
+            sb.AppendLine("AutoPauseOnEsc=" + AutoPauseOnEsc);
+            sb.AppendLine("SelectedGameId=" + SelectedGameId);
+            sb.AppendLine();
+
+            sb.AppendLine("[Hotkeys]");
+            sb.AppendLine("HotkeyToggleMod=" + HotkeyToggleMod);
+            sb.AppendLine("HotkeySwitchPreset=" + HotkeySwitchPreset);
+            sb.AppendLine("HotkeyToggleCamera=" + HotkeyToggleCamera);
+            sb.AppendLine("HotkeyCycleCharacter=" + HotkeyCycleCharacter);
+            sb.AppendLine();
+
+            sb.AppendLine("[Camera]");
+            sb.AppendLine("MouseSensitivityX=" + MouseSensitivityX.ToString("0.00", CultureInfo.InvariantCulture));
+            sb.AppendLine("MouseSensitivityY=" + MouseSensitivityY.ToString("0.00", CultureInfo.InvariantCulture));
+            sb.AppendLine("MouseDeadzone=" + MouseDeadzone);
+            sb.AppendLine("CameraReleaseDelayMs=" + CameraReleaseDelayMs);
+            sb.AppendLine("WheelPulseMs=" + WheelPulseMs);
+            sb.AppendLine("InvertCameraX=" + InvertCameraX);
+            sb.AppendLine("InvertCameraY=" + InvertCameraY);
+            sb.AppendLine();
+
+            sb.AppendLine("[LastSession]");
+            foreach (var g in Games)
+            {
+                sb.AppendLine("Preset." + g.Id + "=" + g.ActivePresetId);
+                sb.AppendLine("Character." + g.Id + "=" + g.ActiveCharacterId);
+            }
+
+            File.WriteAllText(settingsPath, sb.ToString(), Encoding.UTF8);
+        }
+
+        public static ModConfig LoadOrCreate(string settingsPath, string profilesDir)
+        {
+            var cfg = new ModConfig();
+            cfg.ReloadProfilesFromDirectory(profilesDir);
+
+            if (!File.Exists(settingsPath))
+            {
+                try { cfg.SaveSettings(settingsPath); } catch { }
+                return cfg;
+            }
+
+            try
+            {
+                string sec = "";
+                foreach (string rawLine in File.ReadAllLines(settingsPath, Encoding.UTF8))
                 {
-                    { GameAction.Melee, InputCode.I },
-                    { GameAction.Gun, InputCode.J },
-                    { GameAction.Jump, InputCode.K },
-                    { GameAction.StyleOrBuster, InputCode.L },
-                    { GameAction.LockOn, InputCode.Space },
-                    { GameAction.DevilTrigger, InputCode.N },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },
-                    { GameAction.ChangeSword, InputCode.E },
-                    { GameAction.CameraReset, InputCode.P },
-                    { GameAction.ChangeTarget, InputCode.O },
-                    { GameAction.Taunt, InputCode.M },
-                    { GameAction.CameraUp, InputCode.Up },
-                    { GameAction.CameraDown, InputCode.Down },
-                    { GameAction.CameraLeft, InputCode.Left },
-                    { GameAction.CameraRight, InputCode.Right }
+                    string line = rawLine.Trim();
+                    if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#")) continue;
+                    if (line.StartsWith("[") && line.EndsWith("]"))
+                    {
+                        sec = line.Substring(1, line.Length - 2).Trim();
+                        continue;
+                    }
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = line.Substring(0, eq).Trim();
+                    string val = line.Substring(eq + 1).Trim();
+
+                    if (sec.Equals("General", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (key == "Language") cfg.Language = val;
+                        else if (key == "StartEnabled") cfg.StartEnabled = ParseBool(val, cfg.StartEnabled);
+                        else if (key == "ShowOverlayToast") cfg.ShowOverlayToast = ParseBool(val, cfg.ShowOverlayToast);
+                        else if (key == "LockCursorToGame") cfg.LockCursorToGame = ParseBool(val, cfg.LockCursorToGame);
+                        else if (key == "MouseCameraMasterEnabled") cfg.MouseCameraMasterEnabled = ParseBool(val, cfg.MouseCameraMasterEnabled);
+                        else if (key == "ProportionalCamera") cfg.ProportionalCamera = ParseBool(val, cfg.ProportionalCamera);
+                        else if (key == "AutoPauseOnEsc") cfg.AutoPauseOnEsc = ParseBool(val, cfg.AutoPauseOnEsc);
+                        else if (key == "SelectedGameId") cfg.SelectedGameId = val;
+                    }
+                    else if (sec.Equals("Hotkeys", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (key == "HotkeyToggleMod") cfg.HotkeyToggleMod = ParseInputCode(val);
+                        else if (key == "HotkeySwitchPreset") cfg.HotkeySwitchPreset = ParseInputCode(val);
+                        else if (key == "HotkeyToggleCamera") cfg.HotkeyToggleCamera = ParseInputCode(val);
+                        else if (key == "HotkeyCycleCharacter") cfg.HotkeyCycleCharacter = ParseInputCode(val);
+                    }
+                    else if (sec.Equals("Camera", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (key == "MouseSensitivityX") cfg.MouseSensitivityX = ParseDouble(val, cfg.MouseSensitivityX, 0.1, 5.0);
+                        else if (key == "MouseSensitivityY") cfg.MouseSensitivityY = ParseDouble(val, cfg.MouseSensitivityY, 0.1, 5.0);
+                        else if (key == "MouseDeadzone") cfg.MouseDeadzone = ParseInt(val, cfg.MouseDeadzone, 0, 50);
+                        else if (key == "CameraReleaseDelayMs") cfg.CameraReleaseDelayMs = ParseInt(val, cfg.CameraReleaseDelayMs, 15, 250);
+                        else if (key == "WheelPulseMs") cfg.WheelPulseMs = ParseInt(val, cfg.WheelPulseMs, 20, 200);
+                        else if (key == "InvertCameraX") cfg.InvertCameraX = ParseBool(val, cfg.InvertCameraX);
+                        else if (key == "InvertCameraY") cfg.InvertCameraY = ParseBool(val, cfg.InvertCameraY);
+                    }
+                    else if (sec.Equals("LastSession", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (key.StartsWith("Preset."))
+                        {
+                            var g = cfg.FindGameById(key.Substring(7));
+                            if (g != null && g.Id.Equals(key.Substring(7), StringComparison.OrdinalIgnoreCase))
+                                g.ActivePresetId = val;
+                        }
+                        else if (key.StartsWith("Character."))
+                        {
+                            var g = cfg.FindGameById(key.Substring(10));
+                            if (g != null && g.Id.Equals(key.Substring(10), StringComparison.OrdinalIgnoreCase))
+                                g.ActiveCharacterId = val;
+                        }
+                    }
                 }
-            };
+            }
+            catch { }
 
-            var dmc3 = new GameProfile
-            {
-                Id = "DMC3",
-                DisplayName = "DMC HD Collection - DMC3",
-                ProcessNames = new List<string> { "dmc3" },
-                EnableMouseCamera = true,
-                HorizontalOnlyCamera = true,
-                PresetOverride = PresetOverrideMode.Inherit,
-                LastCharacter = CharacterType.Dante,
-                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante, CharacterType.Vergil },
-                GameKeys = CreateDefaultHdcKeys()
-            };
-
-            var dmc3Old = new GameProfile
-            {
-                Id = "DMC3_2006",
-                DisplayName = "Devil May Cry 3 SE (2006 PC)",
-                ProcessNames = new List<string> { "dmc3se" },
-                EnableMouseCamera = true,
-                HorizontalOnlyCamera = true,
-                PresetOverride = PresetOverrideMode.Inherit,
-                LastCharacter = CharacterType.Dante,
-                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante, CharacterType.Vergil },
-                GameKeys = CreateDefaultHdcKeys()
-            };
-
-            var dmc1 = new GameProfile
-            {
-                Id = "DMC1",
-                DisplayName = "DMC HD Collection - DMC1",
-                ProcessNames = new List<string> { "dmc1" },
-                EnableMouseCamera = false,
-                HorizontalOnlyCamera = true,
-                // DMC1 has NO Style button (L is Examine/Interact), so Classic (LMB Sword / RMB Gun) is much better by default!
-                PresetOverride = PresetOverrideMode.ForceClassic,
-                LastCharacter = CharacterType.Dante,
-                Roster = new List<CharacterType> { CharacterType.Dante },
-                GameKeys = CreateDefaultHdcKeys()
-            };
-
-            var dmc2 = new GameProfile
-            {
-                Id = "DMC2",
-                DisplayName = "DMC HD Collection - DMC2",
-                ProcessNames = new List<string> { "dmc2" },
-                EnableMouseCamera = false,
-                HorizontalOnlyCamera = true,
-                PresetOverride = PresetOverrideMode.Inherit,
-                LastCharacter = CharacterType.Dante,
-                Roster = new List<CharacterType> { CharacterType.Dante, CharacterType.Lucia },
-                GameKeys = CreateDefaultHdcKeys()
-            };
-
-            var dmcReboot = new GameProfile
-            {
-                Id = "DmC",
-                DisplayName = "DmC: Devil May Cry (2013)",
-                ProcessNames = new List<string> { "DMC-DevilMayCry" },
-                EnableMouseCamera = false,
-                HorizontalOnlyCamera = false,
-                PresetOverride = PresetOverrideMode.Inherit,
-                LastCharacter = CharacterType.Dante,
-                Roster = new List<CharacterType> { CharacterType.Dante, CharacterType.Vergil },
-                GameKeys = new Dictionary<GameAction, InputCode>
-                {
-                    { GameAction.Melee, InputCode.MouseLeft },
-                    { GameAction.Gun, InputCode.MouseRight },
-                    { GameAction.StyleOrBuster, InputCode.F },
-                    { GameAction.Jump, InputCode.Space },
-                    { GameAction.LockOn, InputCode.LShift },
-                    { GameAction.DevilTrigger, InputCode.V },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },
-                    { GameAction.ChangeSword, InputCode.E },
-                    { GameAction.CameraReset, InputCode.C },
-                    { GameAction.ChangeTarget, InputCode.Tab },
-                    { GameAction.Taunt, InputCode.T },
-                    { GameAction.CameraUp, InputCode.Up },
-                    { GameAction.CameraDown, InputCode.Down },
-                    { GameAction.CameraLeft, InputCode.Left },
-                    { GameAction.CameraRight, InputCode.Right }
-                }
-            };
-
-            return new List<GameProfile> { dmc4, dmc3, dmc3Old, dmc1, dmc2, dmcReboot };
-        }
-
-        private static Dictionary<GameAction, InputCode> CreateDefaultHdcKeys()
-        {
-            return new Dictionary<GameAction, InputCode>
-            {
-                { GameAction.Melee, InputCode.I },
-                { GameAction.Gun, InputCode.J },
-                { GameAction.Jump, InputCode.K },
-                { GameAction.StyleOrBuster, InputCode.L },
-                { GameAction.LockOn, InputCode.Space },
-                { GameAction.DevilTrigger, InputCode.F },
-                { GameAction.ChangeGunOrExceed, InputCode.Q },
-                { GameAction.ChangeSword, InputCode.E },
-                { GameAction.CameraReset, InputCode.C },
-                { GameAction.ChangeTarget, InputCode.O },
-                { GameAction.Taunt, InputCode.M },
-                { GameAction.CameraUp, InputCode.Up },
-                { GameAction.CameraDown, InputCode.Down },
-                { GameAction.CameraLeft, InputCode.Left },
-                { GameAction.CameraRight, InputCode.Right }
-            };
-        }
-
-        public static string GetActionLabel(GameAction action)
-        {
-            return Localization.ActionLabel(action);
-        }
-
-        public static string GetInputLabel(InputCode code)
-        {
-            return Localization.InputLabel(code);
+            return cfg;
         }
 
         public static bool IsMouseCode(InputCode code)
@@ -502,283 +790,48 @@ namespace DmcKbmMod
             return InputCode.None;
         }
 
-        public static readonly GameAction[] EditablePlayerActions = new[]
+        public static InputCode ParseInputCode(string raw)
         {
-            GameAction.Melee,
-            GameAction.StyleOrBuster,
-            GameAction.Gun,
-            GameAction.Jump,
-            GameAction.LockOn,
-            GameAction.DevilTrigger,
-            GameAction.ChangeGunOrExceed,
-            GameAction.ChangeSword,
-            GameAction.CameraReset,
-            GameAction.ChangeTarget,
-            GameAction.Taunt
-        };
+            string s = (raw ?? "").Trim();
+            if (s.Length == 0 || s.Equals("None", StringComparison.OrdinalIgnoreCase))
+                return InputCode.None;
 
-        public static readonly GameAction[] AllGameKeyActions = new[]
-        {
-            GameAction.Melee,
-            GameAction.Gun,
-            GameAction.Jump,
-            GameAction.StyleOrBuster,
-            GameAction.LockOn,
-            GameAction.DevilTrigger,
-            GameAction.ChangeGunOrExceed,
-            GameAction.ChangeSword,
-            GameAction.CameraReset,
-            GameAction.ChangeTarget,
-            GameAction.Taunt,
-            GameAction.CameraUp,
-            GameAction.CameraDown,
-            GameAction.CameraLeft,
-            GameAction.CameraRight
-        };
-
-        public static readonly CharacterType[] AllCharacters = new[]
-        {
-            CharacterType.Default,
-            CharacterType.Nero,
-            CharacterType.Dante,
-            CharacterType.Vergil,
-            CharacterType.Lady,
-            CharacterType.Trish,
-            CharacterType.Lucia
-        };
-
-        public void Save(string path)
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine("; DMC KBM Mod v" + CurrentVersion + " - Configuration file / Archivo de configuracion");
-            sb.AppendLine("; Edit manually or via the app UI. Language: auto, en, es");
-            sb.AppendLine();
-
-            sb.AppendLine("[General]");
-            sb.AppendLine("Language=" + (string.IsNullOrEmpty(Language) ? "auto" : Language));
-            sb.AppendLine("ActivePreset=" + ActivePreset);
-            sb.AppendLine("ActiveCharacter=" + ActiveCharacter);
-            sb.AppendLine("StartEnabled=" + StartEnabled);
-            sb.AppendLine("ShowOverlayToast=" + ShowOverlayToast);
-            sb.AppendLine("LockCursorToGame=" + LockCursorToGame);
-            sb.AppendLine("MouseCameraMasterEnabled=" + MouseCameraMasterEnabled);
-            sb.AppendLine("ProportionalCamera=" + ProportionalCamera);
-            sb.AppendLine("ToggleLockOn=" + ToggleLockOn);
-            sb.AppendLine("ToggleGunHold=" + ToggleGunHold);
-            sb.AppendLine("AutoPauseOnEsc=" + AutoPauseOnEsc);
-            sb.AppendLine("HotkeyToggleMod=" + HotkeyToggleMod);
-            sb.AppendLine("HotkeySwitchPreset=" + HotkeySwitchPreset);
-            sb.AppendLine("HotkeyToggleCamera=" + HotkeyToggleCamera);
-            sb.AppendLine("HotkeyCycleCharacter=" + HotkeyCycleCharacter);
-            sb.AppendLine();
-
-            sb.AppendLine("[Camera]");
-            sb.AppendLine("MouseSensitivityX=" + MouseSensitivityX.ToString("0.00", CultureInfo.InvariantCulture));
-            sb.AppendLine("MouseSensitivityY=" + MouseSensitivityY.ToString("0.00", CultureInfo.InvariantCulture));
-            sb.AppendLine("MouseDeadzone=" + MouseDeadzone);
-            sb.AppendLine("CameraReleaseDelayMs=" + CameraReleaseDelayMs);
-            sb.AppendLine("WheelPulseMs=" + WheelPulseMs);
-            sb.AppendLine("InvertCameraX=" + InvertCameraX);
-            sb.AppendLine("InvertCameraY=" + InvertCameraY);
-            sb.AppendLine();
-
-            WritePresetSection(sb, "Preset.Dmc5Style", Dmc5Preset);
-            WritePresetSection(sb, "Preset.ClassicStyle", ClassicPreset);
-
-            foreach (var ch in AllCharacters)
+            // Support friendly aliases in community .ini files!
+            switch (s.ToLowerInvariant())
             {
-                CharacterSettings cs;
-                if (!Characters.TryGetValue(ch, out cs)) cs = new CharacterSettings(ch);
-                sb.AppendLine("[Character." + ch + "]");
-                sb.AppendLine("OverrideToggleLockOn=" + cs.OverrideToggleLockOn);
-                sb.AppendLine("ToggleLockOn=" + cs.ToggleLockOn);
-                sb.AppendLine("OverrideToggleGunHold=" + cs.OverrideToggleGunHold);
-                sb.AppendLine("ToggleGunHold=" + cs.ToggleGunHold);
-                sb.AppendLine("SwapLmbGunAndMelee=" + cs.SwapLmbGunAndMelee);
-                sb.AppendLine();
+                case "lmb": case "lbutton": return InputCode.MouseLeft;
+                case "rmb": case "rbutton": return InputCode.MouseRight;
+                case "mmb": case "mbutton": return InputCode.MouseMiddle;
+                case "mouse4": case "xbutton1": case "side4": return InputCode.MouseX1;
+                case "mouse5": case "xbutton2": case "side5": return InputCode.MouseX2;
+                case "wheelup": return InputCode.MouseWheelUp;
+                case "wheeldown": return InputCode.MouseWheelDown;
+                case "shift": case "leftshift": return InputCode.LShift;
+                case "ctrl": case "lcontrol": case "leftctrl": return InputCode.LCtrl;
+                case "alt": case "leftalt": return InputCode.LAlt;
+                case "esc": return InputCode.Escape;
+                case "0": return InputCode.D0;
+                case "1": return InputCode.D1;
+                case "2": return InputCode.D2;
+                case "3": return InputCode.D3;
+                case "4": return InputCode.D4;
+                case "5": return InputCode.D5;
+                case "6": return InputCode.D6;
+                case "7": return InputCode.D7;
+                case "8": return InputCode.D8;
+                case "9": return InputCode.D9;
             }
 
-            foreach (var game in Games)
-            {
-                sb.AppendLine("[Game." + game.Id + "]");
-                sb.AppendLine("DisplayName=" + game.DisplayName);
-                sb.AppendLine("ProcessNames=" + string.Join(",", game.ProcessNames.ToArray()));
-                sb.AppendLine("EnableMouseCamera=" + game.EnableMouseCamera);
-                sb.AppendLine("HorizontalOnlyCamera=" + game.HorizontalOnlyCamera);
-                sb.AppendLine("PresetOverride=" + game.PresetOverride);
-                sb.AppendLine("LastCharacter=" + game.LastCharacter);
-                foreach (var action in AllGameKeyActions)
-                {
-                    InputCode code;
-                    if (!game.GameKeys.TryGetValue(action, out code)) code = InputCode.None;
-                    sb.AppendLine("Key." + action + "=" + code);
-                }
-                sb.AppendLine();
-            }
-
-            File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
+            InputCode result;
+            return Enum.TryParse(s, true, out result) ? result : InputCode.None;
         }
 
-        private static void WritePresetSection(StringBuilder sb, string sectionName, Dictionary<GameAction, ActionBinding> preset)
+        public static string GetInputLabel(InputCode code)
         {
-            sb.AppendLine("[" + sectionName + "]");
-            foreach (var action in EditablePlayerActions)
-            {
-                ActionBinding bind;
-                if (!preset.TryGetValue(action, out bind)) bind = new ActionBinding();
-                sb.AppendLine(action + "=" + bind.Primary + "," + bind.Secondary);
-            }
-            sb.AppendLine();
+            return Localization.InputLabel(code);
         }
 
-        public static ModConfig LoadOrCreate(string path)
-        {
-            var cfg = new ModConfig();
-            if (!File.Exists(path))
-            {
-                try { cfg.Save(path); } catch { }
-                return cfg;
-            }
-
-            try
-            {
-                string currentSection = "";
-                var gamesById = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
-                foreach (var g in cfg.Games) gamesById[g.Id] = g;
-
-                foreach (string rawLine in File.ReadAllLines(path, Encoding.UTF8))
-                {
-                    string line = rawLine.Trim();
-                    if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#"))
-                        continue;
-
-                    if (line.StartsWith("[") && line.EndsWith("]"))
-                    {
-                        currentSection = line.Substring(1, line.Length - 2).Trim();
-                        continue;
-                    }
-
-                    int eq = line.IndexOf('=');
-                    if (eq <= 0) continue;
-
-                    string key = line.Substring(0, eq).Trim();
-                    string val = line.Substring(eq + 1).Trim();
-
-                    if (currentSection.Equals("General", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (key == "Language") cfg.Language = val;
-                        else if (key == "ActivePreset") cfg.ActivePreset = ParseEnum(val, cfg.ActivePreset);
-                        else if (key == "ActiveCharacter") cfg.ActiveCharacter = ParseEnum(val, cfg.ActiveCharacter);
-                        else if (key == "StartEnabled") cfg.StartEnabled = ParseBool(val, cfg.StartEnabled);
-                        else if (key == "ShowOverlayToast") cfg.ShowOverlayToast = ParseBool(val, cfg.ShowOverlayToast);
-                        else if (key == "LockCursorToGame") cfg.LockCursorToGame = ParseBool(val, cfg.LockCursorToGame);
-                        else if (key == "MouseCameraMasterEnabled") cfg.MouseCameraMasterEnabled = ParseBool(val, cfg.MouseCameraMasterEnabled);
-                        else if (key == "ProportionalCamera") cfg.ProportionalCamera = ParseBool(val, cfg.ProportionalCamera);
-                        else if (key == "ToggleLockOn") cfg.ToggleLockOn = ParseBool(val, cfg.ToggleLockOn);
-                        else if (key == "ToggleGunHold") cfg.ToggleGunHold = ParseBool(val, cfg.ToggleGunHold);
-                        else if (key == "AutoPauseOnEsc") cfg.AutoPauseOnEsc = ParseBool(val, cfg.AutoPauseOnEsc);
-                        else if (key == "HotkeyToggleMod") cfg.HotkeyToggleMod = ParseEnum(val, cfg.HotkeyToggleMod);
-                        else if (key == "HotkeySwitchPreset") cfg.HotkeySwitchPreset = ParseEnum(val, cfg.HotkeySwitchPreset);
-                        else if (key == "HotkeyToggleCamera") cfg.HotkeyToggleCamera = ParseEnum(val, cfg.HotkeyToggleCamera);
-                        else if (key == "HotkeyCycleCharacter") cfg.HotkeyCycleCharacter = ParseEnum(val, cfg.HotkeyCycleCharacter);
-                    }
-                    else if (currentSection.Equals("Camera", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (key == "MouseSensitivityX") cfg.MouseSensitivityX = ParseDouble(val, cfg.MouseSensitivityX, 0.1, 5.0);
-                        else if (key == "MouseSensitivityY") cfg.MouseSensitivityY = ParseDouble(val, cfg.MouseSensitivityY, 0.1, 5.0);
-                        else if (key == "MouseDeadzone") cfg.MouseDeadzone = ParseInt(val, cfg.MouseDeadzone, 0, 50);
-                        else if (key == "CameraReleaseDelayMs") cfg.CameraReleaseDelayMs = ParseInt(val, cfg.CameraReleaseDelayMs, 15, 250);
-                        else if (key == "WheelPulseMs") cfg.WheelPulseMs = ParseInt(val, cfg.WheelPulseMs, 20, 200);
-                        else if (key == "InvertCameraX") cfg.InvertCameraX = ParseBool(val, cfg.InvertCameraX);
-                        else if (key == "InvertCameraY") cfg.InvertCameraY = ParseBool(val, cfg.InvertCameraY);
-                    }
-                    else if (currentSection.Equals("Preset.Dmc5Style", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ParsePresetEntry(cfg.Dmc5Preset, key, val);
-                    }
-                    else if (currentSection.Equals("Preset.ClassicStyle", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ParsePresetEntry(cfg.ClassicPreset, key, val);
-                    }
-                    else if (currentSection.StartsWith("Character.", StringComparison.OrdinalIgnoreCase))
-                    {
-                        CharacterType ch;
-                        if (Enum.TryParse(currentSection.Substring(10), true, out ch))
-                        {
-                            CharacterSettings cs;
-                            if (!cfg.Characters.TryGetValue(ch, out cs))
-                            {
-                                cs = new CharacterSettings(ch);
-                                cfg.Characters[ch] = cs;
-                            }
-                            if (key == "OverrideToggleLockOn") cs.OverrideToggleLockOn = ParseBool(val, cs.OverrideToggleLockOn);
-                            else if (key == "ToggleLockOn") cs.ToggleLockOn = ParseBool(val, cs.ToggleLockOn);
-                            else if (key == "OverrideToggleGunHold") cs.OverrideToggleGunHold = ParseBool(val, cs.OverrideToggleGunHold);
-                            else if (key == "ToggleGunHold") cs.ToggleGunHold = ParseBool(val, cs.ToggleGunHold);
-                            else if (key == "SwapLmbGunAndMelee") cs.SwapLmbGunAndMelee = ParseBool(val, cs.SwapLmbGunAndMelee);
-                        }
-                    }
-                    else if (currentSection.StartsWith("Game.", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string gameId = currentSection.Substring(5);
-                        GameProfile prof;
-                        if (!gamesById.TryGetValue(gameId, out prof))
-                        {
-                            prof = new GameProfile { Id = gameId, DisplayName = gameId };
-                            gamesById[gameId] = prof;
-                            cfg.Games.Add(prof);
-                        }
-
-                        if (key == "DisplayName") prof.DisplayName = val;
-                        else if (key == "ProcessNames")
-                        {
-                            prof.ProcessNames.Clear();
-                            foreach (string p in val.Split(','))
-                            {
-                                string cleaned = p.Trim();
-                                if (cleaned.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                                    cleaned = cleaned.Substring(0, cleaned.Length - 4);
-                                if (cleaned.Length > 0) prof.ProcessNames.Add(cleaned);
-                            }
-                        }
-                        else if (key == "EnableMouseCamera") prof.EnableMouseCamera = ParseBool(val, prof.EnableMouseCamera);
-                        else if (key == "HorizontalOnlyCamera") prof.HorizontalOnlyCamera = ParseBool(val, prof.HorizontalOnlyCamera);
-                        else if (key == "PresetOverride") prof.PresetOverride = ParseEnum(val, prof.PresetOverride);
-                        else if (key == "LastCharacter") prof.LastCharacter = ParseEnum(val, prof.LastCharacter);
-                        else if (key.StartsWith("Key."))
-                        {
-                            GameAction act;
-                            if (Enum.TryParse(key.Substring(4), true, out act))
-                                prof.GameKeys[act] = ParseEnum(val, InputCode.None);
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Fallback safely to defaults on malformed config
-            }
-
-            return cfg;
-        }
-
-        private static void ParsePresetEntry(Dictionary<GameAction, ActionBinding> target, string key, string val)
-        {
-            GameAction act;
-            if (!Enum.TryParse(key, true, out act)) return;
-            string[] parts = val.Split(',');
-            InputCode primary = parts.Length > 0 ? ParseEnum(parts[0].Trim(), InputCode.None) : InputCode.None;
-            InputCode secondary = parts.Length > 1 ? ParseEnum(parts[1].Trim(), InputCode.None) : InputCode.None;
-            target[act] = new ActionBinding(primary, secondary);
-        }
-
-        private static T ParseEnum<T>(string value, T fallback) where T : struct
-        {
-            T result;
-            return Enum.TryParse(value, true, out result) ? result : fallback;
-        }
-
-        private static bool ParseBool(string value, bool fallback)
+        public static bool ParseBool(string value, bool fallback)
         {
             string s = (value ?? "").Trim().ToLowerInvariant();
             if (s == "1" || s == "true" || s == "yes" || s == "on") return true;
@@ -786,7 +839,7 @@ namespace DmcKbmMod
             return fallback;
         }
 
-        private static int ParseInt(string value, int fallback, int min, int max)
+        public static int ParseInt(string value, int fallback, int min, int max)
         {
             int n;
             if (!int.TryParse(value, out n)) return fallback;
@@ -795,7 +848,7 @@ namespace DmcKbmMod
             return n;
         }
 
-        private static double ParseDouble(string value, double fallback, double min, double max)
+        public static double ParseDouble(string value, double fallback, double min, double max)
         {
             double d;
             string cleaned = (value ?? "").Trim().Replace(',', '.');

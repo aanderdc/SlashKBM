@@ -1,83 +1,65 @@
-# DMC KBM Mod (DMC4 / DMC4SE, DMC HD Collection & DmC)
+# ⚔️ SlashKBM v2.0.0 — Universal PC Hack & Slash Keyboard & Mouse Engine
 
-> 🌐 **Language:** **English** | [Español](README.es.md)  
-> 📖 **New here? Read the step-by-step [Easy Beginner's Guide](EASY_GUIDE.md) ([Tutorial Fácil en Español](TUTORIAL_FACIL.md))**
+> **[🇪🇸 Leer en Español](README.es.md)** | **[📘 Easy Beginner's Guide](EASY_GUIDE.md)** | **[🧩 Create Community Game Templates (.ini)](CREATING_PROFILES.md)**
 
-Lightweight, portable **Keyboard & Mouse (KBM)** mod for **Devil May Cry 4**, **Devil May Cry 4 Special Edition**, **Devil May Cry HD Collection (DMC1, DMC2, and DMC3)**, **Devil May Cry 3 SE (2006)**, and **DmC: Devil May Cry (2013)** on Windows.
+**SlashKBM** (formerly *DMC KBM Mod*) is a lightweight, zero-injection, open-source **Keyboard & Mouse Engine for PC Hack & Slash and Character Action games**.
 
-Runs cleanly in the background without touching or overwriting any game files, making it **100% compatible** with `dinput8.dll` mods such as **DDMK**, **DMC3 Crimson**, **dmc4_hook**, and **LauncherFix**.
-
----
-
-## Key Features (v1.3.0)
-
-- **Automatic game detection** (only intercepts keyboard/mouse while a supported game window is focused):
-  - `DevilMayCry4SpecialEdition.exe` (DMC4 SE) & `DevilMayCry4_DX9.exe` / `DevilMayCry4_DX10.exe` (DMC4 2008)
-  - `dmc1.exe`, `dmc2.exe`, `dmc3.exe` (DMC HD Collection — leaves `dmcLauncher.exe` untouched) & `dmc3se.exe` (DMC3 2006 PC)
-  - `DMC-DevilMayCry.exe` (DmC 2013 — optional; preserves native PC mouse camera)
-- **Full Live Key & Mouse Rebinding** (Primary + Secondary inputs for both presets, automatic duplicate conflict clearing, plus editable In-Game Target Keys).
-- **Instant Preset Switch (`F2`)** between **DMC5 Style** and **Classic Style**.
-- **Character Profiles (`F4`)**: **General / Nero / Dante / Vergil / Lady / Trish** with per-character Toggle Hold & Lady LMB-Shoot swap.
-- **Toggle Hold Mode**: one-tap **Toggle Lock-On** and **Toggle Gun Hold** (effortless Nero Blue Rose Charge Shot / Vergil Summoned Swords while attacking!).
-- **Configurable Global Hotkeys (`F1/F2/F3/F4`)**: rebind mod hotkeys to avoid any conflict with `dmc4_hook`, `DDMK`, or overlays.
-- **Raw Input Mouse Camera (`WM_INPUT`)**: Continuous and **Proportional Variable-Speed** modes, X/Y sensitivity, deadzone, invert X/Y, horizontal-only toggle for DMC3, and cursor confinement.
-- **Hardened & Portable**: native `Alt+Tab`/`Alt+F4` safety, optional Auto-Pause on `Esc`, crash-proof INI parser, Export/Import `.ini` profiles, GitHub Update Checker, bilingual **EN / ES** UI, and built-in **Live Tester**.
+Instead of hardcoding controls for one game, **SlashKBM v2.0.0** is **100% profile-driven** via plain-text `.ini` files inside `profiles/`. It **automatically detects which game is running**, dynamically displays **that game's exact actions, presets, characters, Toggle Hold options, and camera rules**, and lets anyone in the community create or share profiles for **any PC action game** in 2 minutes!
 
 ---
 
-## Default Controls
+## 🎮 9 Ready-to-Play Game Profiles Included (`profiles/*.ini`)
 
-Movement (`W, A, S, D`) and Dante's Styles (`1, 2, 3, 4` in DMC4 / DDMK) pass through natively.
-
-| Action | DMC5 Style | Classic Style | DMC4 / SE | DMC1/2/3 HDC | DmC (2013) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Sword / Melee Attack** | `Left Click (LMB)` | `Left Click (LMB)` | `I` | `I` | `LMB` (native) |
-| **Style / Buster / Special** | `Right Click (RMB)` | `Mouse Side 4` / `MMB` | `L` | `L` | `F` (Special/Launch) |
-| **Gun / Shoot** | `Mouse Side 4` / `MMB` | `Right Click (RMB)` | `J` | `J` | `RMB` |
-| **Jump** | `Space` | `Space` | `K` | `K` | `Space` (native) |
-| **Lock-On / Evade (DmC)** | `Left Shift` | `Left Shift` | `Space` | `Space` | `Left Shift` (native) |
-| **Devil Trigger** | `F` | `F` | `N` | `F` | `V` |
-| **Switch Gun / Exceed / Angel** | `Q` / `Wheel Up` | `Q` / `Wheel Up` | `Q` | `Q` | `Q` (Angel Mode) |
-| **Switch Melee / Demon** | `E` / `Wheel Down` | `E` / `Wheel Down` | `E` | `E` | `E` (Demon Mode) |
-| **Center Camera** | `Mouse Side 5` / `R` | `Mouse Side 5` / `R` | `P` | `C` | `C` |
-| **Switch Target** | `Tab` / `C` | `Tab` / `C` | `O` | `O` | `Tab` |
-| **Taunt** | `V` | `V` | `M` | `M` | `T` |
-| **Move Camera** | `Mouse` | `Mouse` | `Arrows` | `Arrows` (H-only DMC3) | Native Mouse |
-
-> Every binding in both presets and every game's target keys can be freely customized in the UI or via `dmc_kbm_config.ini`.
+| Profile File | Game(s) Detected | Dynamic Roster (`F4`) | Special Built-In Features |
+|---|---|---|---|
+| `dmc4se.ini` | **Devil May Cry 4 / Special Edition** | Nero, Dante, Vergil, Lady, Trish | Full 360° mouse camera, Nero/Vergil Toggle Gun Hold, Lady LMB Shoot swap, native 1–4 Dante Styles |
+| `dmc3.ini` | **DMC3 (HD Collection & 2006 SE)** | Dante, Vergil | Horizontal mouse camera, Vergil Toggle Summoned Swords |
+| `dmc1.ini` | **Devil May Cry 1 (HD Collection)** | Dante | Auto-Classic (`LMB` Sword / `RMB` Gun), dedicated `Examine` action, fixed camera safe |
+| `dmc2.ini` | **Devil May Cry 2 (HD Collection)** | Dante, Lucia | Dedicated `Dodge` action, fixed camera safe |
+| `dmc_2013.ini` | **DmC: Devil May Cry (2013)** | Dante, Vergil | Optional companion (native mouse look untouched; adds Angel/Demon side buttons & Toggle Hold) |
+| `bayonetta.ini` | **Bayonetta (PC)** | Bayonetta, Jeanne, Rosa | Punch/Kick/Witch Time Dodge presets, Rosa Toggle Lock-On, native mouse look preserved |
+| `ninja_gaiden.ini` | **Ninja Gaiden: Master Collection** (Sigma 1, 2 & 3RE) | Ryu Hayabusa, Rachel, Ayane, Momiji | Mouse-to-arrow camera for all 3 games, Shuriken/Bow side-button bindings |
+| `mgr_revengeance.ini` | **Metal Gear Rising: Revengeance** | Raiden, Jetstream Sam, Blade Wolf | Blade Mode, Ninja Run, Ripper Mode, Zandatsu & Side-button Sub-Weapon |
+| `nier_automata.ini` | **NieR:Automata** | 2B, 9S, A2 | **Toggle Pod Fire ON** for 2B (tap once to keep firing Pod effortlessly during melee combos!) |
+| `_TEMPLATE.ini` | **Your Own Game!** | Custom | Copy, remove `_`, edit in Notepad, hit **Reload .ini**! |
 
 ---
 
-## In-Game Hotkeys
+## ✨ Key Features
 
-- **`F1`**: Enable / Pause the mod (handy for menus or free mouse usage).
-- **`F2`**: Switch on the fly between **DMC5 Style** and **Classic Style** (shows a non-focus-stealing HUD toast in the top-right corner).
-- **`F3`**: Toggle mouse camera on/off (keeps mouse button bindings active).
-
----
-
-## Two Editions Included
-
-1. **AutoHotkey v2 Plain-Text Edition (`ahk/DMC_KBM_Mod.ahk`)** — *Main File on Nexus Mods (0 compiled binaries, 0/67 VirusTotal)*:
-   - Requires official [AutoHotkey v2](https://www.autohotkey.com/), then double-click `DMC_KBM_Mod.ahk`.
-   - Includes dark EN/ES GUI, `F2` DMC5/Classic preset switch, `WM_INPUT` mouse camera, DirectInput scan codes, and tray menu.
-2. **Standalone C# Portable Edition (`DMC_KBM_Mod.exe`)** — *Available on [GitHub Releases](https://github.com/aanderdc/dmc-kbm-mod/releases)*:
-   - Zero external installs required (uses built-in Windows .NET Framework 4), includes live binding editor & built-in Live Tester, or compile locally from source with `build.ps1`.
+- **Automatic Per-Game Detection:** Launch any configured game and SlashKBM instantly adapts its bindings, actions, presets (`F2`), character roster (`F4`), and camera settings to that exact game.
+- **100% Community-Extensible `.ini` Engine:** Add *God Hand*, *Darksiders*, *Hi-Fi RUSH*, *Soulstice*, *Castlevania: Lords of Shadow*, *Sifu*, or emulator configs (`PCSX2`, `RPCS3`) using the in-app **`+ New Game`** wizard or Notepad. See **[CREATING_PROFILES.md](CREATING_PROFILES.md)**.
+- **DirectInput Hardware ScanCodes (`KEYEVENTF_SCANCODE`):** Works reliably with older DirectInput PC ports (*DMC4/SE*, *DMC HDC*, *Ninja Gaiden*) without injecting DLLs or touching game files.
+- **Dynamic Per-Character Toggle Hold & Action Swaps:** Turn ANY action of ANY game into 1-tap Toggle Hold (with OS key-repeat debounce & fail-safe release on `Alt+Tab`/Pause), or swap inputs per character (`SwapActions=Melee:Gun`).
+- **Continuous & Proportional Mouse Camera (Raw Input `WM_INPUT`):** Smooth mouse camera for arrow-key camera ports, automatically disabled for games with native mouse look.
+- **Two Identical Editions — Same `profiles/*.ini`:**
+  1. **`SlashKBM_Standalone_v2.0.0.zip`** — Native Windows `.NET` app (`SlashKBM.exe`), zero dependencies, includes built-in **Live Input Tester** & **Profile Editor**.
+  2. **`SlashKBM_AHK_v2.0.0.zip`** — 100% plain-text **AutoHotkey v2** script (`SlashKBM.ahk`), zero binaries, reads the exact same `profiles/*.ini` folder!
+- **Hardened Safety:** `Alt+Tab` / `Alt+F4` / `Alt+Esc` always release held inputs & cursor clip; single-instance lock; configurable global hotkeys (`F1–F4`) so it never conflicts with `dmc4_hook` / `DDMK`; bilingual **EN / ES** live toggle.
 
 ---
 
-## Usage
+## 📥 Download & Quick Start
 
-1. Download **`DMC_KBM_Mod.exe`** from [Releases](https://github.com/aanderdc/dmc-kbm-mod/releases) and run it (no installation needed).
-2. Pick **DMC5 Style** or **Classic Style** at the top (or switch anytime in-game with `F2`).
-3. *(Optional)* Open the **Live Tester** tab and click **Start Local Test Mode** to verify clicks, scroll wheel, keys, and mouse camera behavior immediately.
-4. Launch DMC4 / DMC4SE or DMC HD Collection with default keyboard bindings while `DMC_KBM_Mod.exe` runs in the background (you can minimize it to the system tray).
+1. Download from **[GitHub Releases](https://github.com/aanderdc/dmc-kbm-mod/releases/latest)**.
+2. Extract the ZIP (keep the **`profiles/`** folder next to `SlashKBM.exe` or `SlashKBM.ahk`).
+3. Run `SlashKBM.exe` (or `SlashKBM.ahk` with AutoHotkey v2) and launch your game!
 
 ---
 
-## Troubleshooting & Building from Source
+## 🛠️ Build & Test From Source (Windows, Zero External SDKs)
 
-- **Game doesn't respond to mod inputs:** If Steam or the game runs as Administrator, Windows blocks input from non-elevated apps (UIPI). Click the **"Run as Admin"** button in the top bar of `DMC_KBM_Mod.exe`.
-- **Custom in-game bindings:** If you already rebound keys inside a game's own options menu, update the target keys under the **Game Profiles** tab.
-- **Build from source:** Run `powershell -ExecutionPolicy Bypass -File build.ps1` (uses the built-in Windows `.NET Framework 4.x` C# compiler — Visual Studio is not required).
-- **Run test suite:** Run `powershell -ExecutionPolicy Bypass -File tests\test_suite.ps1`.
+SlashKBM compiles natively with Windows' built-in `.NET Framework 4.x` C# compiler (`csc.exe`):
+
+```powershell
+# Compile SlashKBM.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+
+# Run all 79 automated tests + UI verification + Windows Defender scan
+powershell -ExecutionPolicy Bypass -File .\tests\test_suite.ps1
+```
+
+---
+
+## 📄 License
+MIT License — free to use, modify, and share community `.ini` game profiles.

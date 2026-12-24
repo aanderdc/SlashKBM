@@ -1,73 +1,50 @@
-# DMC KBM Mod — Easy Beginner's Guide (Step by Step)
+# 📘 Easy Beginner's Guide — SlashKBM v2.0.0
 
-> 🌐 [Leer el tutorial fácil en Español](TUTORIAL_FACIL.md)
+**SlashKBM** turns **any PC Hack & Slash game** into a comfortable, modern **Keyboard & Mouse** experience — without modifying a single game file (100% portable, zero DLL injection).
 
-Want to play **Devil May Cry 4 / SE**, **DMC HD Collection (DMC1, DMC2, DMC3)**, or **DMC3 (2006)** with comfortable Keyboard & Mouse controls in 2 minutes? Follow these exact steps.
-
----
-
-## Step 1: Pick Your Download
-
-Go to **[GitHub Releases](https://github.com/aanderdc/dmc-kbm-mod/releases/latest)** and pick **ONE** of the two editions (both have the exact same features):
-
-- **Option A — Easiest (Zero extra installs):**
-  Download **`DMC_KBM_Mod_Standalone_EXE_v1.3.0.zip`** (or **`DMC_KBM_Mod.exe`**).
-  - Extract anywhere (Desktop, Documents, etc. — do **NOT** need to put it in the Steam game folder).
-  - Double-click **`DMC_KBM_Mod.exe`**. *(If Windows SmartScreen warns because it's a free unsigned open-source app, click **More info → Run anyway**).*
-
-- **Option B — 100% Plain-Text Script (AutoHotkey v2):**
-  1. Install official **AutoHotkey v2** from https://www.autohotkey.com/ *(make sure it is **v2**, not v1)*.
-  2. Download **`DMC_KBM_Mod_AHK_v1.3.0.zip`** and extract anywhere.
-  3. Double-click **`DMC_KBM_Mod.ahk`**.
+It ships with **9 ready-to-play game profiles** (*DMC4/SE*, *DMC3*, *DMC1*, *DMC2*, *DmC*, *Bayonetta*, *Ninja Gaiden Master Collection*, *Metal Gear Rising: Revengeance*, and *NieR:Automata*) and supports **any other PC action game** via drop-in `.ini` templates.
 
 ---
 
-## Step 2: Pick Your Control Style (1 Click)
+## 🚀 Step 1: Download & Launch (30 Seconds)
 
-At the top of the window:
-1. Click the blue **`EN / ES`** button anytime to switch between English and Spanish.
-2. Make sure the green button says **`MOD: ACTIVE (F1)`**.
-3. Pick your base preset:
-   - **DMC5 Style:** `LMB` = Sword · `RMB` = Style / Devil Bringer (Buster) · `Mouse Side 4 / MMB` = Gun.
-   - **Classic Style:** `LMB` = Sword · `RMB` = Gun · `Mouse Side 4 / MMB` = Style / Devil Bringer.
-
-> You can switch between DMC5 Style and Classic Style **mid-fight** by pressing **`F2`**.
+1. Download **`SlashKBM_Standalone_v2.0.0.zip`** from [GitHub Releases](https://github.com/aanderdc/dmc-kbm-mod/releases/latest) (or the plain-text **AutoHotkey v2** edition).
+2. **Extract the entire ZIP** — make sure the **`profiles/`** folder stays next to `SlashKBM.exe`.
+3. Double-click **`SlashKBM.exe`**.
+   - If Windows SmartScreen appears on an unsigned indie tool, click **More info → Run anyway** (full open-source code is in this repo).
+   - If your game runs elevated, click **`Run as Admin`** in the top-right header.
 
 ---
 
-## Step 3: Launch the Game & Play
+## 🎮 Step 2: Launch Your Game (Auto-Detection)
 
-1. Leave the mod running (minimize `—` to hide it in the system tray).
-2. Launch your DMC game from Steam.
-3. **Keep the game's default keyboard bindings** in the game's Options menu — the mod translates your mouse & keyboard automatically only while the game is focused.
-
----
-
-## Step 4: The 4 In-Game Hotkeys (All Rebindable!)
-
-- **`F1`** — Pause / Resume the mod.
-- **`F2`** — Switch between **DMC5 Style** and **Classic Style**.
-- **`F3`** — Toggle Mouse Camera On / Off.
-- **`F4`** — Cycle **Game-Aware Character Profile** (automatically matches the active game's roster and remembers your last character per game!):
-  - **DMC1 (`Dante`):** DMC1 has no Styles (`L` is Examine), so it automatically uses **Classic Style** (`LMB` Sword / `RMB` Gun) even if you use DMC5 Style in DMC3/DMC4!
-  - **DMC2 (`Dante` / `Lucia`):** Dedicated Dodge (`L`) + Dante/Lucia roster.
-  - **DMC3 (`Dante` / `Vergil`):** Cycles ONLY Dante & Vergil (Vergil enables Toggle Gun Hold for Summoned Swords).
-  - **DMC4 / DMC4SE (`Nero` / `Dante` / `Vergil` / `Lady` / `Trish`):** Nero & Vergil enable **Toggle Gun Hold** (Blue Rose Charge Shot / Summoned Swords), Dante uses rapid gun + `1-4` native Styles, Lady swaps `LMB` to Shoot.
+1. Leave `SlashKBM` running in the background (minimizing sends it cleanly to the system tray).
+2. Open your game (*DMC4SE*, *Bayonetta*, *NieR:Automata*, *Ninja Gaiden*, *MGR*, etc.).
+3. **SlashKBM automatically detects the running game**, switches to that game's exact actions, presets, character roster, and camera rules, and shows a brief HUD toast.
+   - Pressing **`Alt + Tab`** automatically releases all keys and frees your cursor.
 
 ---
 
-## Step 5: Customize Anything in 2 Clicks
+## ⌨️ Step 3: The 4 Essential In-Game Hotkeys
 
-- **Rebind any key/mouse button:** Open **Controls**, click any button, press your new key/mouse/wheel (`Del` clears, `Esc` cancels).
-- **Camera speed / feel:** Open **Camera & Mouse** — try **Proportional variable-speed camera** for finer slow turns.
-- **Toggle Lock-On (no finger fatigue):** Open **Characters, Toggle & Hotkeys** and enable **Toggle Lock-On**.
-- **Using `dmc4_hook` / `DDMK` and `F1` conflicts?** Change `F1/F2/F3/F4` to any keys you want under **Characters, Toggle & Hotkeys → Configurable Global Hotkeys**.
-- **Export / Import Profiles & Check Updates:** Buttons right at the bottom of **Characters, Toggle & Hotkeys**.
+| Key (Rebindable) | What it does |
+|---|---|
+| **`F1`** | **Enable / Pause** SlashKBM instantly (handy for menus). |
+| **`F2`** | **Cycle Presets** for the active game (e.g., DMC4 *DMC5 Style* ↔ *Classic*; Bayonetta *Standard* ↔ *Dodge RMB*). |
+| **`F3`** | **Toggle Mouse Camera ON / OFF**. |
+| **`F4`** | **Cycle Characters** for the active game (e.g., DMC4 *Nero → Dante → Vergil → Lady → Trish*; NieR *2B → 9S → A2*). |
+
+> 💡 Using trainers like `dmc4_hook` or `DDMK`? Rebind `F1–F4` inside **Character, Toggle & Hotkeys**.
 
 ---
 
-## Quick Troubleshooting
+## 🖱️ Step 4: Customize Controls & Dynamic Toggle Hold
 
-- **Game ignores clicks/keys:** Click **`Run as Admin`** in the top-right bar (needed if Steam/DMC4 runs elevated).
-- **DMC4SE menus don't use mouse:** Use `W/S`, **`Space` / `Enter`** to confirm, and **`Esc`** to go back (or press `F1` to pause the mod).
-- **Changed keys inside the game's own Options?** Match them under **Game Profiles** (or **In-Game Target Keys** in AHK).
+1. **Rebind any action**: Open the **Controls** tab, click any primary/secondary button, and press your desired key, mouse button, or scroll wheel (`Del` clears, `Esc` cancels). Changes save directly into `profiles/<game>.ini`.
+2. **Enable Toggle Hold**: Open **Character, Toggle & Hotkeys** and check any action to turn it into **1-tap Hold / 2nd-tap Release** (pre-enabled for *Nero/Vergil Gun*, *NieR 2B Pod Fire*, and *Bayonetta Rosa Lock-On*).
+
+---
+
+## 🧩 Step 5: Add Any Other Hack & Slash Game
+
+- Click **`+ New Game`** in the top bar, or follow the step-by-step template guide with copy-paste examples in [CREATING_PROFILES.md](CREATING_PROFILES.md).

@@ -7,5 +7,9 @@ bin/
 obj/
 .vs/
 dmc_kbm_config.ini
+dmc_kbm_ahk.ini
+slashkbm_settings.ini
+slashkbm_ahk_settings.ini
 DMC_KBM_Mod.exe
+SlashKBM.exe
 steam_guide_cover.jpg

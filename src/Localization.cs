@@ -50,30 +50,8 @@ namespace DmcKbmMod
 
         public static string T(string en, string es)
         {
-            return IsEs ? es : en;
-        }
-
-        public static string ActionLabel(GameAction action)
-        {
-            switch (action)
-            {
-                case GameAction.Melee: return T("Sword / Melee Attack", "Espada / Ataque Melee");
-                case GameAction.Gun: return T("Gun / Shoot", "Pistola / Disparo");
-                case GameAction.StyleOrBuster: return T("Style / Devil Bringer / Action", "Estilo / Devil Bringer / Acción");
-                case GameAction.Jump: return T("Jump", "Saltar");
-                case GameAction.LockOn: return T("Lock-On", "Fijar Objetivo (Lock-On)");
-                case GameAction.DevilTrigger: return "Devil Trigger";
-                case GameAction.ChangeGunOrExceed: return T("Switch Gun / Exceed", "Cambiar Pistola / Exceed");
-                case GameAction.ChangeSword: return T("Switch Melee Weapon", "Cambiar Arma Melee");
-                case GameAction.CameraReset: return T("Center Camera", "Centrar Cámara");
-                case GameAction.ChangeTarget: return T("Switch Target", "Cambiar Objetivo");
-                case GameAction.Taunt: return T("Taunt", "Burla (Taunt)");
-                case GameAction.CameraUp: return T("Camera Up", "Cámara Arriba");
-                case GameAction.CameraDown: return T("Camera Down", "Cámara Abajo");
-                case GameAction.CameraLeft: return T("Camera Left", "Cámara Izquierda");
-                case GameAction.CameraRight: return T("Camera Right", "Cámara Derecha");
-                default: return action.ToString();
-            }
+            if (IsEs) return string.IsNullOrEmpty(es) ? en : es;
+            return string.IsNullOrEmpty(en) ? es : en;
         }
 
         public static string InputLabel(InputCode code)
@@ -110,70 +88,6 @@ namespace DmcKbmMod
                 case InputCode.D8: return "8";
                 case InputCode.D9: return "9";
                 default: return code.ToString();
-            }
-        }
-
-        public static string PresetName(PresetType preset)
-        {
-            return preset == PresetType.Dmc5Style
-                ? T("DMC5 Style", "Estilo DMC5")
-                : T("Classic Style", "Estilo Clásico");
-        }
-
-        public static string CharacterName(CharacterType ch)
-        {
-            switch (ch)
-            {
-                case CharacterType.Default: return T("General (All)", "General (Todos)");
-                case CharacterType.Nero: return "Nero";
-                case CharacterType.Dante: return "Dante";
-                case CharacterType.Vergil: return "Vergil";
-                case CharacterType.Lady: return "Lady";
-                case CharacterType.Trish: return "Trish";
-                case CharacterType.Lucia: return "Lucia";
-                default: return ch.ToString();
-            }
-        }
-
-        public static string CharacterHintForGame(string gameId, CharacterType ch)
-        {
-            string g = (gameId ?? "DMC4").ToUpperInvariant();
-            if (g == "DMC1")
-            {
-                return T(
-                    "DMC1 Dante: No Styles — auto-uses Classic (LMB Sword / RMB Gun, Side4 Examine)",
-                    "Dante (DMC1): Sin Estilos — usa Clásico automático (LMB Espada / RMB Pistola, Lat4 Acción)");
-            }
-            if (g == "DMC2")
-            {
-                return ch == CharacterType.Lucia
-                    ? T("DMC2 Lucia: Dedicated Dodge/Flip + Throwing Knives", "Lucia (DMC2): Esquiva dedicada + Cuchillos")
-                    : T("DMC2 Dante: Dedicated Dodge (RMB in DMC5 / Side4 in Classic)", "Dante (DMC2): Esquiva dedicada (RMB en DMC5 / Lat4 en Clásico)");
-            }
-            if (g == "DMC3" || g == "DMC3_2006")
-            {
-                if (ch == CharacterType.Vergil)
-                    return T("DMC3 Vergil: Dark Slayer Trick (RMB) + Toggle Gun Hold for Summoned Swords", "Vergil (DMC3): Trick (RMB) + Toggle Pistola para Espadas Invocadas");
-                if (ch == CharacterType.Dante)
-                    return T("DMC3 Dante: 1 active Style (RMB) + Q/E Weapons (or 1-4 with DDMK/Crimson)", "Dante (DMC3): 1 Estilo activo (RMB) + Q/E Armas (o 1-4 con DDMK/Crimson)");
-            }
-            if (g == "DMC")
-            {
-                return ch == CharacterType.Vergil
-                    ? T("DmC Vergil: Native mouse look + Angel/Demon Q/E + Summoned Swords", "Vergil (DmC): Ratón nativo + Ángel/Demonio Q/E + Espadas Invocadas")
-                    : T("DmC Dante: Native mouse look + Angel (Q) / Demon (E) + Special (F)", "Dante (DmC): Ratón nativo + Ángel (Q) / Demonio (E) + Especial (F)");
-            }
-
-            // DMC4 / DMC4SE default hints
-            switch (ch)
-            {
-                case CharacterType.Default: return T("Uses global Toggle Hold settings", "Usa los ajustes globales");
-                case CharacterType.Nero: return T("DMC4 Nero: Blue Rose Charge Shot (Toggle Gun Hold ON) + Exceed (Q)", "Nero (DMC4): Charge Shot Blue Rose (Toggle Pistola ON) + Exceed (Q)");
-                case CharacterType.Dante: return T("DMC4 Dante: Live 4-Style switching (1-4 native) + Q/E Weapons", "Dante (DMC4): 4 Estilos al vuelo (1-4 nativos) + Q/E Armas");
-                case CharacterType.Vergil: return T("DMC4SE Vergil: Summoned Swords (Toggle Gun Hold ON) + Grim Trick", "Vergil (DMC4SE): Espadas Invocadas (Toggle Pistola ON) + Grim Trick");
-                case CharacterType.Lady: return T("DMC4SE Lady: Firearm-focused (LMB Shoot / Side4 Bayonet)", "Lady (DMC4SE): Enfocada en disparos (LMB Pistola / Lat4 Bayoneta)");
-                case CharacterType.Trish: return T("DMC4SE Trish: Round Trip (RMB) & Bare Knuckle combos", "Trish (DMC4SE): Round Trip (RMB) y combos Bare Knuckle");
-                default: return "";
             }
         }
     }

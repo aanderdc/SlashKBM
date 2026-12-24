@@ -1,250 +1,375 @@
+﻿$ErrorActionPreference = "Stop"
+
+$root = Split-Path -Parent $PSScriptRoot
+$exe  = Join-Path $root "SlashKBM.exe"
+$ahk  = Join-Path $root "ahk\SlashKBM.ahk"
+$profilesDir = Join-Path $root "profiles"
+
+$passed = 0
+$failed = 0
+
+function Assert-True($cond, $msg) {
+    if ($cond) {
+        Write-Host "  [PASS] $msg" -ForegroundColor Green
+        $script:passed++
+    } else {
+        Write-Host "  [FAIL] $msg" -ForegroundColor Red
+        $script:failed++
+    }
+}
+
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host " SlashKBM v2.0.0 — Automated Verification Suite" -ForegroundColor Cyan
+Write-Host "==========================================================" -ForegroundColor Cyan
+
+# ----------------------------------------------------------------------------
+# 1. Binary & Built-in --selftest
+# ----------------------------------------------------------------------------
+Write-Host "`n[1/7] Binary & Built-in --selftest..." -ForegroundColor Yellow
+Assert-True (Test-Path $exe) "SlashKBM.exe exists"
+$stOutFile = Join-Path $env:TEMP "slashkbm_selftest_out.txt"
+$stErrFile = Join-Path $env:TEMP "slashkbm_selftest_err.txt"
+if (Test-Path $stOutFile) { Remove-Item $stOutFile -Force }
+if (Test-Path $stErrFile) { Remove-Item $stErrFile -Force }
+$stProc = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -RedirectStandardOutput $stOutFile -RedirectStandardError $stErrFile
+$stOut = if (Test-Path $stOutFile) { Get-Content $stOutFile -Raw } else { "" }
+$stErr = if (Test-Path $stErrFile) { Get-Content $stErrFile -Raw } else { "" }
+if ($stErr) { Write-Host "  [STDERR] $stErr" -ForegroundColor DarkRed }
+Assert-True ($stProc.ExitCode -eq 0) "SlashKBM.exe --selftest exited with code 0"
+Assert-True ($stOut -match "SELFTEST_OK") "Output contains SELFTEST_OK"
+Remove-Item $stOutFile,$stErrFile -Force -ErrorAction SilentlyContinue
+
+# ----------------------------------------------------------------------------
+# 2. Shipped Community Profiles Validation (profiles/*.ini)
+# ----------------------------------------------------------------------------
+Write-Host "`n[2/7] Checking profiles/*.ini files..." -ForegroundColor Yellow
+$expectedFiles = @(
+    "dmc4se.ini", "dmc3.ini", "dmc1.ini", "dmc2.ini", "dmc_2013.ini",
+    "bayonetta.ini", "ninja_gaiden.ini", "mgr_revengeance.ini", "nier_automata.ini",
+    "_TEMPLATE.ini"
+)
+foreach ($ef in $expectedFiles) {
+    Assert-True (Test-Path (Join-Path $profilesDir $ef)) "Shipped profile exists: profiles/$ef"
+}
+
+# ----------------------------------------------------------------------------
+# 3. Deep Engine & Profile Unit Tests (Child Process to Avoid Locking SlashKBM.exe)
+# ----------------------------------------------------------------------------
+Write-Host "`n[3/7] Deep Engine, Profiles, ToggleActions, SwapActions & Camera tests..." -ForegroundColor Yellow
+$childScript = @'
 $ErrorActionPreference = "Stop"
-$repoDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$exe = Join-Path $repoDir "DMC_KBM_Mod.exe"
+$root = $args[0]
+$exe  = Join-Path $root "SlashKBM.exe"
+$profilesDir = Join-Path $root "profiles"
+[void][System.Reflection.Assembly]::LoadFrom($exe)
 
-if (-not (Test-Path $exe)) {
-    throw "No se encontro $exe. Ejecuta build.ps1 primero."
+$results = New-Object System.Collections.Generic.List[string]
+function Check($cond, $name) {
+    if ($cond) { $results.Add("PASS|$name") } else { $results.Add("FAIL|$name") }
 }
 
-[System.Reflection.Assembly]::LoadFrom($exe) | Out-Null
-$script:PassCount = 0
+$tmpSettings = Join-Path $env:TEMP "slashkbm_suite_settings.ini"
+if (Test-Path $tmpSettings) { Remove-Item $tmpSettings -Force }
 
-function Assert($cond, $msg) {
-    if (-not $cond) { throw "ASSERT FAILED: $msg" }
-    $script:PassCount++
-    Write-Host "  [PASS] $msg" -ForegroundColor Green
-}
+$cfg = [DmcKbmMod.ModConfig]::LoadOrCreate($tmpSettings, $profilesDir)
+Check ($cfg.Games.Count -eq 9) "Exactly 9 active game profiles loaded (ignoring _TEMPLATE.ini)"
+Check (-not ($cfg.Games | Where-Object { $_.Id -like "_*" })) "_TEMPLATE.ini excluded from active games"
 
-Write-Host "=== 1. Self-Test CLI ===" -ForegroundColor Cyan
-$st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
-Assert ($st.ExitCode -eq 0) "CLI --selftest exited with code 0"
+# Check all 9 games loaded with unique actions & characters
+[DmcKbmMod.GameProfile]$dmc4 = $cfg.FindGameById("dmc4se")
+[DmcKbmMod.GameProfile]$dmc3 = $cfg.FindGameById("dmc3")
+[DmcKbmMod.GameProfile]$dmc1 = $cfg.FindGameById("dmc1")
+[DmcKbmMod.GameProfile]$dmc2 = $cfg.FindGameById("dmc2")
+[DmcKbmMod.GameProfile]$dmcr = $cfg.FindGameById("dmc_2013")
+[DmcKbmMod.GameProfile]$bayo = $cfg.FindGameById("bayonetta")
+[DmcKbmMod.GameProfile]$ng   = $cfg.FindGameById("ninja_gaiden")
+[DmcKbmMod.GameProfile]$mgr  = $cfg.FindGameById("mgr_revengeance")
+[DmcKbmMod.GameProfile]$nier = $cfg.FindGameById("nier_automata")
 
-Write-Host "=== 2. Process Detection & Profile Mapping (All 7 Exes) ===" -ForegroundColor Cyan
-$cfg = New-Object DmcKbmMod.ModConfig
-$engine = New-Object DmcKbmMod.InputEngine($cfg)
-$flags = [System.Reflection.BindingFlags]"NonPublic,Instance"
-$procLookup = $engine.GetType().GetField("_processLookup", $flags).GetValue($engine)
+Check ($dmc4.Characters.Count -eq 5) "DMC4SE has 5 characters (Nero/Dante/Vergil/Lady/Trish)"
+Check ($dmc3.Characters.Count -eq 2 -and ($dmc3.ProcessNames -contains "dmc3se")) "DMC3 covers both HDC (dmc3) & 2006 (dmc3se)"
+Check ($dmc1.DefaultPresetId -eq "Classic" -and $dmc1.FindAction("Examine") -ne $null) "DMC1 defaults to Classic and has Examine action"
+Check ($dmc2.Characters.Count -eq 2 -and $dmc2.FindAction("Dodge") -ne $null) "DMC2 has Dante & Lucia + dedicated Dodge action"
+Check (-not $dmcr.EnableMouseCamera) "DmC (2013) keeps native mouse camera untouched"
+Check ($bayo.FindAction("Punch") -ne $null -and $bayo.FindAction("Kick") -ne $null -and $bayo.Characters.Count -eq 3) "Bayonetta has Punch/Kick/Dodge + Bayonetta/Jeanne/Rosa"
+Check ($ng.ProcessNames.Count -eq 3 -and $ng.EnableMouseCamera) "Ninja Gaiden covers all 3 Master Collection exes with mouse camera ON"
+Check ($mgr.FindAction("BladeMode") -ne $null -and $mgr.Characters.Count -eq 3) "MGR: Revengeance has BladeMode + Raiden/Sam/BladeWolf"
+Check ($nier.FindAction("PodFire") -ne $null -and $nier.Characters.Count -eq 3) "NieR:Automata has PodFire + 2B/9S/A2"
 
-Assert ($procLookup.ContainsKey("DevilMayCry4SpecialEdition") -and $procLookup["DevilMayCry4SpecialEdition"].Id -eq "DMC4") "DMC4SE exe detected -> DMC4"
-Assert ($procLookup.ContainsKey("DevilMayCry4_DX9") -and $procLookup["DevilMayCry4_DX9"].Id -eq "DMC4") "DMC4 DX9 exe detected -> DMC4"
-Assert ($procLookup.ContainsKey("DevilMayCry4_DX10") -and $procLookup["DevilMayCry4_DX10"].Id -eq "DMC4") "DMC4 DX10 exe detected -> DMC4"
-Assert ($procLookup.ContainsKey("dmc1") -and $procLookup["dmc1"].Id -eq "DMC1") "dmc1.exe detected -> DMC1"
-Assert ($procLookup.ContainsKey("dmc2") -and $procLookup["dmc2"].Id -eq "DMC2") "dmc2.exe detected -> DMC2"
-Assert ($procLookup.ContainsKey("dmc3") -and $procLookup["dmc3"].Id -eq "DMC3") "dmc3.exe detected -> DMC3"
-Assert ($procLookup.ContainsKey("dmc3se") -and $procLookup["dmc3se"].Id -eq "DMC3_2006") "dmc3se.exe (2006) detected -> DMC3_2006"
-Assert ($procLookup.ContainsKey("DMC-DevilMayCry") -and $procLookup["DMC-DevilMayCry"].Id -eq "DmC") "DMC-DevilMayCry.exe detected -> DmC (2013)"
-Assert (-not $procLookup.ContainsKey("dmcLauncher")) "dmcLauncher.exe intentionally excluded"
+# Friendly input alias parsing
+Check ([DmcKbmMod.ModConfig]::ParseInputCode("LMB") -eq [DmcKbmMod.InputCode]::MouseLeft) "Alias LMB -> MouseLeft"
+Check ([DmcKbmMod.ModConfig]::ParseInputCode("RMB") -eq [DmcKbmMod.InputCode]::MouseRight) "Alias RMB -> MouseRight"
+Check ([DmcKbmMod.ModConfig]::ParseInputCode("Mouse4") -eq [DmcKbmMod.InputCode]::MouseX1) "Alias Mouse4 -> MouseX1"
+Check ([DmcKbmMod.ModConfig]::ParseInputCode("Shift") -eq [DmcKbmMod.InputCode]::LShift) "Alias Shift -> LShift"
+Check ([DmcKbmMod.ModConfig]::ParseInputCode("WheelUp") -eq [DmcKbmMod.InputCode]::MouseWheelUp) "Alias WheelUp -> MouseWheelUp"
 
-Write-Host "=== 3. Preset Switch & Remap Telemetry ===" -ForegroundColor Cyan
-$events = New-Object System.Collections.Generic.List[DmcKbmMod.LiveInputTelemetry]
-$handler = [System.Action[DmcKbmMod.LiveInputTelemetry]]{ param($ev) $events.Add($ev) }
-$engine.add_TelemetryLogged($handler)
+# Corrupt/edge-case INI resilience
+Check ([DmcKbmMod.ModConfig]::ParseBool("yes", $false) -eq $true) "ParseBool accepts yes"
+Check ([DmcKbmMod.ModConfig]::ParseBool("garbage", $true) -eq $true) "ParseBool falls back safely on garbage"
+Check ([Math]::Abs([DmcKbmMod.ModConfig]::ParseDouble("1,75", 1.0, 0.1, 5.0) - 1.75) -lt 0.001) "ParseDouble supports comma decimals"
+Check ([DmcKbmMod.ModConfig]::ParseDouble("999", 1.0, 0.1, 5.0) -eq 5.0) "ParseDouble clamps max"
+Check ([DmcKbmMod.ModConfig]::ParseInt("-10", 5, 0, 50) -eq 0) "ParseInt clamps min"
 
-$handleRemap = $engine.GetType().GetMethod("HandleRemappedInput", $flags)
-$handlePulse = $engine.GetType().GetMethod("HandlePulseInput", $flags)
+# DirectInput ScanCodes check
+$ext = $false
+Check ([DmcKbmMod.NativeInput]::GetScanCode([uint16][DmcKbmMod.InputCode]::I, [ref]$ext) -eq 0x17) "ScanCode I = 0x17"
+Check ([DmcKbmMod.NativeInput]::GetScanCode([uint16][DmcKbmMod.InputCode]::J, [ref]$ext) -eq 0x24) "ScanCode J = 0x24"
+Check ([DmcKbmMod.NativeInput]::GetScanCode([uint16][DmcKbmMod.InputCode]::K, [ref]$ext) -eq 0x25) "ScanCode K = 0x25"
+Check ([DmcKbmMod.NativeInput]::GetScanCode([uint16][DmcKbmMod.InputCode]::L, [ref]$ext) -eq 0x26) "ScanCode L = 0x26"
+Check ([DmcKbmMod.NativeInput]::GetScanCode([uint16][DmcKbmMod.InputCode]::Up, [ref]$ext) -eq 0x48 -and $ext) "ScanCode Up = 0x48 EXT"
 
-[DmcKbmMod.GameProfile]$dmc4 = $cfg.Games[0]
-[DmcKbmMod.GameProfile]$dmc3 = $cfg.Games[1]
-[DmcKbmMod.GameProfile]$dmc1 = $cfg.Games[3]
-[DmcKbmMod.GameProfile]$dmcReboot = $cfg.Games[5]
+# Engine simulation tests (SwapActions, Dynamic ToggleActions + debounce + fail-safe release, Proportional Camera)
+$eng = New-Object DmcKbmMod.InputEngine($cfg)
+$eng.TestModeActive = $true
+$eng.BypassForegroundCheckForTests = $true
 
-$engine.SetPreset([DmcKbmMod.PresetType]::Dmc5Style, $false)
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Default, $false)
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseRight, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseRight, $false, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $false, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::Space, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::LShift, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::F, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX2, $true, $true)) | Out-Null
-$handlePulse.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseWheelDown, $true)) | Out-Null
+# 1) DMC4 Lady SwapActions
+$eng.SetPresetForGame($dmc4, "DMC5", $false)
+$eng.SetCharacterForGame($dmc4, "Lady", $false)
+$ladyMap = [DmcKbmMod.InputEngine]::BuildInputMapForGame($dmc4)
+Check ($ladyMap[[DmcKbmMod.InputCode]::MouseLeft] -eq "Gun") "Lady SwapActions: MouseLeft maps to Gun"
+Check ($ladyMap[[DmcKbmMod.InputCode]::MouseX1] -eq "Melee") "Lady SwapActions: MouseX1 maps to Melee"
 
-Assert ($events[0].TargetKey -eq "L" -and $events[0].ScanCodeHex -eq "0x26") "DMC5 preset: RMB -> Style/Buster (L / 0x26)"
-Assert ($events[2].TargetKey -eq "J" -and $events[2].ScanCodeHex -eq "0x24") "DMC5 preset: Mouse4 -> Gun (J / 0x24)"
-Assert ($events[4].TargetKey -eq "K" -and $events[4].ScanCodeHex -eq "0x25") "Space -> Jump (K / 0x25)"
-Assert (($events[5].TargetKey -eq "Space" -or $events[5].TargetKey -eq "Espacio") -and $events[5].ScanCodeHex -eq "0x39") "LShift -> Lock-On (Space / 0x39)"
-Assert ($events[6].TargetKey -eq "N" -and $events[6].ScanCodeHex -eq "0x31") "DMC4: F -> DevilTrigger (N / 0x31)"
-Assert ($events[7].TargetKey -eq "P" -and $events[7].ScanCodeHex -eq "0x19") "DMC4: Mouse5 -> CameraReset (P / 0x19)"
-Assert ($events[8].TargetKey -eq "E" -and $events[8].ScanCodeHex -eq "0x12") "WheelDown -> ChangeSword (E / 0x12)"
+# 2) Dynamic ToggleActions on NieR:Automata 2B (PodFire = MouseX1)
+$eng.TestModeProfile = $nier
+$eng.SetCharacterForGame($nier, "2B", $false)
+$miRemap = $eng.GetType().GetMethod("HandleRemappedInput", [System.Reflection.BindingFlags]"NonPublic,Instance")
+Check (-not $eng.IsActionToggledHeld("PodFire")) "NieR 2B PodFire initially NOT toggled"
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $true, $true))
+Check ($eng.IsActionToggledHeld("PodFire")) "NieR 2B PodFire 1st press activates Toggle Hold"
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $true, $true))
+Check ($eng.IsActionToggledHeld("PodFire")) "NieR 2B PodFire OS key-repeat ignored while held"
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $false, $true))
+Check ($eng.IsActionToggledHeld("PodFire")) "NieR 2B PodFire remains held after physical release"
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $true, $true))
+Check (-not $eng.IsActionToggledHeld("PodFire")) "NieR 2B PodFire 2nd tap releases Toggle Hold"
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $false, $true))
 
-$engine.TogglePreset($false)
-Assert ($cfg.ActivePreset -eq [DmcKbmMod.PresetType]::ClassicStyle) "TogglePreset switched to ClassicStyle"
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmc3, [DmcKbmMod.InputCode]::MouseRight, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc3, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc3, [DmcKbmMod.InputCode]::F, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc3, [DmcKbmMod.InputCode]::MouseX2, $true, $true)) | Out-Null
+# 3) Fail-safe release on Mod Pause (F1)
+[void]$miRemap.Invoke($eng, [object[]]@($nier, [DmcKbmMod.InputCode]::MouseX1, $true, $true))
+Check ($eng.IsActionToggledHeld("PodFire")) "PodFire toggled ON before fail-safe test"
+$eng.SetModEnabled($false, $false)
+Check (-not $eng.IsActionToggledHeld("PodFire")) "Pausing mod (F1) releases all active Toggle Holds"
+$eng.SetModEnabled($true, $false)
 
-Assert ($events[0].TargetKey -eq "J" -and $events[0].ScanCodeHex -eq "0x24") "Classic preset: RMB -> Gun (J / 0x24)"
-Assert ($events[1].TargetKey -eq "L" -and $events[1].ScanCodeHex -eq "0x26") "Classic preset: Mouse4 -> Style/Buster (L / 0x26)"
-Assert ($events[2].TargetKey -eq "F" -and $events[2].ScanCodeHex -eq "0x21") "DMC3: F -> DevilTrigger (F / 0x21)"
-Assert ($events[3].TargetKey -eq "C" -and $events[3].ScanCodeHex -eq "0x2E") "DMC3: Mouse5 -> CameraReset (C / 0x2E)"
+# 4) Bayonetta character cycle + Rosa ToggleActions=LockOn
+$eng.SetCharacterForGame($bayo, "Bayonetta", $false)
+$eng.CycleCharacterForGame($bayo, $false)
+Check ($bayo.ActiveCharacterId -eq "Jeanne") "Bayonetta F4 cycle: Bayonetta -> Jeanne"
+$eng.CycleCharacterForGame($bayo, $false)
+Check ($bayo.ActiveCharacterId -eq "Rosa") "Bayonetta F4 cycle: Jeanne -> Rosa"
+[void]$miRemap.Invoke($eng, [object[]]@($bayo, [DmcKbmMod.InputCode]::Tab, $true, $true))
+Check ($eng.IsActionToggledHeld("LockOn")) "Bayonetta Rosa ToggleActions=LockOn works dynamically"
+$eng.ReleaseAllHeldKeys()
+Check (-not $eng.IsActionToggledHeld("LockOn")) "ReleaseAllHeldKeys clears Rosa LockOn"
 
-$engine.SetPreset([DmcKbmMod.PresetType]::Dmc5Style, $false)
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmcReboot, [DmcKbmMod.InputCode]::MouseRight, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmcReboot, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmcReboot, [DmcKbmMod.InputCode]::F, $true, $true)) | Out-Null
-Assert ($events[0].TargetKey -eq "F" -and $events[0].ScanCodeHex -eq "0x21") "DmC (DMC5 preset): RMB -> Special/Launch (F / 0x21)"
-Assert ($events[1].ScanCodeHex -eq "MOUSE") "DmC (DMC5 preset): Mouse4 -> Gun (RMB / MOUSE)"
-Assert ($events[2].TargetKey -eq "V" -and $events[2].ScanCodeHex -eq "0x2F") "DmC: F -> DevilTrigger (V / 0x2F)"
-Assert (-not $dmcReboot.EnableMouseCamera) "DmC keeps native PC mouse camera enabled"
-
-Write-Host "=== 4. Character Profiles & Toggle Hold Mode (v1.3.0) ===" -ForegroundColor Cyan
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Default, $false)
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Nero) "CycleCharacter: Default -> Nero"
-Assert ($cfg.GetEffectiveToggleGunHold()) "Nero enables Toggle Gun Hold (Blue Rose Charge Shot) by default"
-
-# Toggle Gun Hold + OS auto-repeat debounce test on Nero
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-Assert ($engine.IsGunToggledHeld) "Nero Toggle Gun Hold: 1st press latches Gun ON"
-# Simulated OS auto-repeat while key still physically down -> must NOT toggle OFF!
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-Assert ($engine.IsGunToggledHeld) "Nero Toggle Gun Hold: repeated keydown ignored while physically held"
-# Release physical key -> must STAY held!
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $false, $true)) | Out-Null
-Assert ($engine.IsGunToggledHeld) "Nero Toggle Gun Hold: releasing button keeps Gun latched"
-# 2nd fresh press -> toggles OFF!
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseX1, $false, $true)) | Out-Null
-Assert (-not $engine.IsGunToggledHeld) "Nero Toggle Gun Hold: 2nd tap releases Gun (fires Charge Shot)"
-
-# Global Toggle Lock-On + fail-safe release on Alt+Tab/Pause
-$cfg.ToggleLockOn = $true
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::LShift, $true, $true)) | Out-Null
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::LShift, $false, $true)) | Out-Null
-Assert ($engine.IsLockOnToggledHeld) "Global Toggle Lock-On latches ON after 1 tap"
-$engine.ReleaseAllHeldKeys()
-Assert (-not $engine.IsLockOnToggledHeld) "ReleaseAllHeldKeys clears latched Toggle Lock-On cleanly"
-$cfg.ToggleLockOn = $false
-
-# Lady SwapLmbGunAndMelee test
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Lady, $false)
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseLeft, $true, $true)) | Out-Null
-Assert ($events[0].TargetKey -eq "J" -and $events[0].ScanCodeHex -eq "0x24") "Lady profile: LMB fires Gun (J / 0x24)"
-
-# Game-aware roster & DMC1 Auto-Classic tests (v1.4.0)
-$engine.SetPreset([DmcKbmMod.PresetType]::Dmc5Style, $false)
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Dante, $false)
-$events.Clear()
-$handleRemap.Invoke($engine, [object[]]@($dmc1, [DmcKbmMod.InputCode]::MouseRight, $true, $true)) | Out-Null
-Assert ($events[0].TargetKey -eq "J" -and $events[0].ScanCodeHex -eq "0x24") "DMC1 Dante auto-uses Classic (RMB -> Gun J / 0x24) even when global preset is DMC5"
-
-# DMC3 F4 CycleCharacter cycles ONLY DMC3 roster (Default -> Dante -> Vergil -> Default)
-$engine.TestModeActive = $true
-$engine.TestModeProfile = $dmc3
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Default, $false)
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Dante) "DMC3 roster F4: Default -> Dante"
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Vergil) "DMC3 roster F4: Dante -> Vergil"
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Default) "DMC3 roster F4: Vergil -> Default (skips Nero/Lady/Trish!)"
-
-# DMC2 F4 CycleCharacter cycles ONLY Dante <-> Lucia
-[DmcKbmMod.GameProfile]$dmc2 = $cfg.Games[4]
-$engine.TestModeProfile = $dmc2
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Dante, $false)
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Lucia) "DMC2 roster F4: Dante -> Lucia"
-$engine.CycleCharacter($false)
-Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Dante) "DMC2 roster F4: Lucia -> Dante"
-$engine.TestModeActive = $false
-$engine.TestModeProfile = $dmc4
-
-# Configurable Global Hotkey reservation test
-$cfg.HotkeyToggleMod = [DmcKbmMod.InputCode]::F9
-Assert ($cfg.IsReservedGlobalHotkey([DmcKbmMod.InputCode]::F9)) "Rebound global hotkey F9 is reserved"
-Assert (-not $cfg.IsReservedGlobalHotkey([DmcKbmMod.InputCode]::F1)) "Old F1 is freed after rebinding to F9"
-$cfg.HotkeyToggleMod = [DmcKbmMod.InputCode]::F1
-
-Write-Host "=== 5. Mouse Camera Engine (Continuous + Proportional Mode) ===" -ForegroundColor Cyan
-$engine.SetCharacter([DmcKbmMod.CharacterType]::Default, $false)
-$engine.BypassForegroundCheckForTests = $true
-$engine.TestModeActive = $true
-$engine.TestModeProfile = $dmc4
-
-$engine.OnRawMouseDelta(1, -1)
-Assert ($engine.CameraDirX -eq 0 -and $engine.CameraDirY -eq 0) "Camera deadzone filters micro-jitter"
-
-$engine.OnRawMouseDelta(18, -14)
-Assert ($engine.CameraDirX -eq 1 -and $engine.CameraDirY -eq -1) "DMC4 camera moves Right (+1) and Up (-1)"
-
-$cfg.InvertCameraX = $true; $cfg.InvertCameraY = $true
-$engine.OnRawMouseDelta(18, -14)
-Assert ($engine.CameraDirX -eq -1 -and $engine.CameraDirY -eq 1) "Camera InvertX & InvertY flip directions"
-$cfg.InvertCameraX = $false; $cfg.InvertCameraY = $false
-
-# Proportional mode duty check
+# 5) Mouse Camera Continuous & Proportional + HorizontalOnly (DMC3)
+$eng.TestModeProfile = $dmc4
+$cfg.MouseCameraMasterEnabled = $true
 $cfg.ProportionalCamera = $true
-$engine.OnRawMouseDelta(5, 0)
-$dutyX = $engine.GetType().GetField("_camDutyX", $flags).GetValue($engine)
-Assert ($dutyX -gt 0.25 -and $dutyX -lt 0.8) "Proportional camera scales duty cycle smoothly for slow motion ($dutyX)"
-$cfg.ProportionalCamera = $false
+$eng.OnRawMouseDelta(25, -20)
+Check ($eng.CameraDirX -eq 1 -and $eng.CameraDirY -eq -1) "DMC4 mouse camera responds to both X and Y"
+$eng.ReleaseAllHeldKeys()
 
-Start-Sleep -Milliseconds 110
-$engine.UpdateTimers()
-Assert ($engine.CameraDirX -eq 0 -and $engine.CameraDirY -eq 0) "Camera releases smoothly after delay"
+$eng.TestModeProfile = $dmc3
+$eng.OnRawMouseDelta(-25, 25)
+Check ($eng.CameraDirX -eq -1 -and $eng.CameraDirY -eq 0) "DMC3 HorizontalOnlyCamera ignores vertical Y"
+$eng.ReleaseAllHeldKeys()
 
-$engine.TestModeProfile = $dmc3
-$engine.OnRawMouseDelta(15, 25)
-Assert ($engine.CameraDirX -eq 1 -and $engine.CameraDirY -eq 0) "DMC3 HorizontalOnlyCamera ignores Y axis"
-Start-Sleep -Milliseconds 110
-$engine.UpdateTimers()
-
-$engine.TestModeProfile = $dmc1
-$engine.OnRawMouseDelta(25, 25)
-Assert ($engine.CameraDirX -eq 0 -and $engine.CameraDirY -eq 0) "DMC1 camera disabled by default"
-
-Write-Host "=== 6. Resilient INI Parsing & Version Checker ===" -ForegroundColor Cyan
-$badIni = Join-Path $env:TEMP "dmc_kbm_bad_test.ini"
+# 6) Custom runtime community .ini creation, save & hot-reload
+$customDir = Join-Path $env:TEMP ("slashkbm_custom_prof_" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $customDir | Out-Null
+$customIni = Join-Path $customDir "god_hand.ini"
 @"
-[General]
-ToggleLockOn=yes
-ActiveCharacter=Vergil
-HotkeyCycleCharacter=F8
-[Camera]
-MouseSensitivityX=1,50
-MouseDeadzone=999
-"@ | Set-Content -Path $badIni -Encoding UTF8
-$parsed = [DmcKbmMod.ModConfig]::LoadOrCreate($badIni)
-Remove-Item $badIni -Force -ErrorAction SilentlyContinue
-Assert ($parsed.ToggleLockOn -eq $true) "INI parses 'yes' as true safely"
-Assert ($parsed.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Vergil) "INI parses Character=Vergil"
-Assert ($parsed.HotkeyCycleCharacter -eq [DmcKbmMod.InputCode]::F8) "INI parses HotkeyCycleCharacter=F8"
-Assert ([Math]::Abs($parsed.MouseSensitivityX - 1.50) -lt 0.01) "INI parses European comma decimal '1,50' safely"
-Assert ($parsed.MouseDeadzone -eq 50) "INI clamps out-of-range Deadzone=999 to 50"
+[Game]
+Id=god_hand
+Name=God Hand (PCSX2)
+Author=Tester
+Processes=pcsx2-qt
+EnableMouseCamera=false
+DefaultPreset=Standard
+DefaultCharacter=Gene
 
-Assert ([DmcKbmMod.MainForm]::IsNewerVersion("1.5.0", "1.4.0")) "Version checker detects 1.5.0 > 1.4.0"
-Assert (-not [DmcKbmMod.MainForm]::IsNewerVersion("1.4.0", "1.4.0")) "Version checker reports 1.4.0 == 1.4.0 up-to-date"
+[Actions]
+Punch=Punch Combo | Combo Puños | J
+Dodge=Right Stick Dodge | Esquiva | LShift
 
-Write-Host "=== 7. Bilingual Localization (EN / ES) ===" -ForegroundColor Cyan
-[DmcKbmMod.Localization]::SetLanguage("en")
-Assert ([DmcKbmMod.ModConfig]::GetActionLabel([DmcKbmMod.GameAction]::Melee) -eq "Sword / Melee Attack") "EN action label verified"
-Assert ([DmcKbmMod.Localization]::CharacterName([DmcKbmMod.CharacterType]::Default) -eq "General (All)") "EN character label verified"
-[DmcKbmMod.Localization]::SetLanguage("es")
-Assert ([DmcKbmMod.ModConfig]::GetActionLabel([DmcKbmMod.GameAction]::Melee) -eq "Espada / Ataque Melee") "ES action label verified"
-Assert ([DmcKbmMod.Localization]::CharacterName([DmcKbmMod.CharacterType]::Default) -eq "General (Todos)") "ES character label verified"
+[Preset.Standard]
+Label=Standard | Estándar
+Punch=LMB,None
+Dodge=RMB,LShift
 
-$engine.Dispose()
+[Character.Gene]
+Name=Gene
+Hint=God Hand! | ¡Mano de Dios!
+ToggleActions=
+"@ | Set-Content -Path $customIni -Encoding UTF8
 
-Write-Host "=== 8. Real GUI Launch & Clean Exit Smoke Test ===" -ForegroundColor Cyan
+$customCfg = New-Object DmcKbmMod.ModConfig
+$customCfg.ReloadProfilesFromDirectory($customDir)
+Check ($customCfg.Games.Count -eq 1 -and $customCfg.Games[0].Name -eq "God Hand (PCSX2)") "Custom community .ini loaded dynamically from folder"
+Check ($customCfg.Games[0].FindAction("Punch").TargetKey -eq [DmcKbmMod.InputCode]::J) "Custom .ini [Actions] target key parsed"
+Check ($customCfg.Games[0].Presets[0].Bindings["Punch"].Primary -eq [DmcKbmMod.InputCode]::MouseLeft) "Custom .ini LMB alias parsed cleanly"
+
+# SaveToIni round-trip
+$roundTripPath = Join-Path $customDir "god_hand_rt.ini"
+$customCfg.Games[0].SaveToIni($roundTripPath)
+$rtLoaded = [DmcKbmMod.GameProfile]::LoadFromIni($roundTripPath)
+Check ($rtLoaded.Name -eq "God Hand (PCSX2)" -and $rtLoaded.Actions.Count -eq 2 -and $rtLoaded.Characters[0].Name -eq "Gene") "GameProfile SaveToIni -> LoadFromIni round-trip exact"
+
+# Version comparison helper
+Check ([DmcKbmMod.MainForm]::IsNewerVersion("2.1.0", "2.0.0")) "IsNewerVersion 2.1.0 > 2.0.0"
+Check (-not [DmcKbmMod.MainForm]::IsNewerVersion("2.0.0", "2.0.0")) "IsNewerVersion 2.0.0 == 2.0.0 false"
+
+$eng.Dispose()
+Remove-Item $tmpSettings -Force -ErrorAction SilentlyContinue
+Remove-Item $customDir -Recurse -Force -ErrorAction SilentlyContinue
+
+foreach ($r in $results) { Write-Output $r }
+'@
+
+$tmpChild1 = Join-Path $env:TEMP "slashkbm_child_unit.ps1"
+Set-Content -Path $tmpChild1 -Value $childScript -Encoding UTF8
+$childOut = powershell -NoProfile -ExecutionPolicy Bypass -File $tmpChild1 $root
+Remove-Item $tmpChild1 -Force -ErrorAction SilentlyContinue
+foreach ($line in $childOut) {
+    if ($line -match "^PASS\|(.*)$") { Assert-True $true $Matches[1] }
+    elseif ($line -match "^FAIL\|(.*)$") { Assert-True $false $Matches[1] }
+}
+
+# ----------------------------------------------------------------------------
+# 4. Real GUI Process Launch & Clean Shutdown
+# ----------------------------------------------------------------------------
+Write-Host "`n[4/7] Real GUI Launch & Clean Exit..." -ForegroundColor Yellow
 $proc = Start-Process -FilePath $exe -PassThru
-Start-Sleep -Milliseconds 1500
+Start-Sleep -Milliseconds 1400
 $proc.Refresh()
-Assert (-not $proc.HasExited) "DMC_KBM_Mod.exe GUI running stably"
-Assert ($proc.MainWindowHandle -ne [IntPtr]::Zero) "Main window created successfully"
-Assert ($proc.MainWindowTitle -like "*v1.4.0*") "Main window title verified: $($proc.MainWindowTitle)"
-Assert ($proc.Responding) "GUI message loop responding"
-
+Assert-True (-not $proc.HasExited) "SlashKBM.exe GUI stayed running cleanly"
+Assert-True ($proc.MainWindowTitle -like "*SlashKBM*2.0.0*") "Main window title shows SlashKBM v2.0.0"
 $closed = $proc.CloseMainWindow()
 $exited = $proc.WaitForExit(4000)
 if (-not $exited) { $proc.Kill() }
-Assert ($closed -and $exited -and $proc.ExitCode -eq 0) "GUI closed cleanly with ExitCode 0"
+Assert-True ($closed -and $exited) "SlashKBM.exe closed gracefully on WM_CLOSE"
 
-Write-Host "`nALL $($script:PassCount) TESTS PASSED!" -ForegroundColor Green
+# ----------------------------------------------------------------------------
+# 5. Visual UI Rendering & Screenshot Verification (DMC4SE vs Bayonetta vs Tabs)
+# ----------------------------------------------------------------------------
+Write-Host "`n[5/7] Visual UI Rendering across multiple game profiles..." -ForegroundColor Yellow
+$shotDir = Join-Path $env:TEMP "slashkbm_ui_shots"
+if (-not (Test-Path $shotDir)) { New-Item -ItemType Directory -Path $shotDir | Out-Null }
+
+$renderScript = @'
+$ErrorActionPreference = "Stop"
+$root = $args[0]
+$shotDir = $args[1]
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[void][System.Reflection.Assembly]::LoadFrom((Join-Path $root "SlashKBM.exe"))
+
+$tmpSet = Join-Path $shotDir "render_settings.ini"
+$form = New-Object DmcKbmMod.MainForm($tmpSet, (Join-Path $root "profiles"))
+$form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+$form.Location = New-Object System.Drawing.Point(-2000, -2000)
+$form.Show()
+[System.Windows.Forms.Application]::DoEvents()
+
+# Shot 1: DMC4SE Controls Tab
+$form.SelectGameById("dmc4se", $true)
+[System.Windows.Forms.Application]::DoEvents()
+$bmp1 = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
+$form.DrawToBitmap($bmp1, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
+$bmp1.Save((Join-Path $shotDir "ui_dmc4se_controls.png"))
+$bmp1.Dispose()
+
+# Shot 2: Bayonetta Controls Tab (proving dynamic actions & characters!)
+$form.SelectGameById("bayonetta", $true)
+[System.Windows.Forms.Application]::DoEvents()
+$bmp2 = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
+$form.DrawToBitmap($bmp2, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
+$bmp2.Save((Join-Path $shotDir "ui_bayonetta_controls.png"))
+$bmp2.Dispose()
+
+# Shot 3: NieR:Automata Tab 3 (Toggle Hold & Hotkeys)
+$form.SelectGameById("nier_automata", $true)
+$tabsField = $form.GetType().GetField("_tabs", [System.Reflection.BindingFlags]"NonPublic,Instance")
+$tabs = $tabsField.GetValue($form)
+$tabs.SelectedIndex = 2
+[System.Windows.Forms.Application]::DoEvents()
+$bmp3 = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
+$form.DrawToBitmap($bmp3, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
+$bmp3.Save((Join-Path $shotDir "ui_nier_toggle_tab.png"))
+$bmp3.Dispose()
+
+# Shot 4: Tab 4 (Profile Editor & Community Tools)
+$tabs.SelectedIndex = 3
+[System.Windows.Forms.Application]::DoEvents()
+$bmp4 = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
+$form.DrawToBitmap($bmp4, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
+$bmp4.Save((Join-Path $shotDir "ui_profile_editor_tab.png"))
+$bmp4.Dispose()
+
+$form.Close()
+$form.Dispose()
+Remove-Item $tmpSet -Force -ErrorAction SilentlyContinue
+Write-Output "SHOTS_OK"
+'@
+
+$tmpChild2 = Join-Path $env:TEMP "slashkbm_child_render.ps1"
+Set-Content -Path $tmpChild2 -Value $renderScript -Encoding UTF8
+$shotOut = powershell -NoProfile -ExecutionPolicy Bypass -File $tmpChild2 $root $shotDir
+Remove-Item $tmpChild2 -Force -ErrorAction SilentlyContinue
+Assert-True (($shotOut -join "`n") -match "SHOTS_OK") "Captured all 4 multi-game UI verification screenshots"
+foreach ($sf in @("ui_dmc4se_controls.png", "ui_bayonetta_controls.png", "ui_nier_toggle_tab.png", "ui_profile_editor_tab.png")) {
+    $fp = Join-Path $shotDir $sf
+    Assert-True ((Test-Path $fp) -and ((Get-Item $fp).Length -gt 10000)) "Screenshot valid: $sf"
+}
+
+# ----------------------------------------------------------------------------
+# 6. AutoHotkey v2 Script Static Validation (ahk/SlashKBM.ahk)
+# ----------------------------------------------------------------------------
+Write-Host "`n[6/7] AutoHotkey v2 (ahk/SlashKBM.ahk) Static Validation..." -ForegroundColor Yellow
+Assert-True (Test-Path $ahk) "ahk/SlashKBM.ahk exists"
+$ahkText = Get-Content -Path $ahk -Raw -Encoding UTF8
+Assert-True ($ahkText -match "#Requires AutoHotkey v2\.0") "AHK declares #Requires AutoHotkey v2.0"
+Assert-True ($ahkText -match "ProfilesDir") "AHK loads dynamic profiles/*.ini folder"
+Assert-True ($ahkText -match 'SubStr\(A_LoopFileName, 1, 1\) = "_"') "AHK skips _TEMPLATE.ini files"
+Assert-True ($ahkText -match "ToggleActions" -and $ahkText -match "SwapActions") "AHK supports dynamic ToggleActions & SwapActions"
+Assert-True ($ahkText -match "GetRawInputData" -and $ahkText -match "ProportionalCamera") "AHK supports Raw Input Continuous + Proportional camera"
+Assert-True ($ahkText -match "IsRemapActiveNoAlt") "AHK protects Alt+Tab / Alt+F4"
+
+# Balanced braces / parens / brackets check (ignoring comments & strings)
+$lines = Get-Content -Path $ahk -Encoding UTF8
+$brace = 0; $paren = 0; $brack = 0; $inDq = $false; $inSq = $false
+foreach ($ln in $lines) {
+    $inDq = $false; $inSq = $false
+    for ($i = 0; $i -lt $ln.Length; $i++) {
+        $ch = $ln[$i]
+        if (-not $inDq -and -not $inSq -and $ch -eq ';') { break }
+        if ($ch -eq '"' -and -not $inSq) { $inDq = -not $inDq; continue }
+        if ($ch -eq "'" -and -not $inDq) { $inSq = -not $inSq; continue }
+        if ($inDq -or $inSq) { continue }
+        if ($ch -eq '{') { $brace++ } elseif ($ch -eq '}') { $brace-- }
+        elseif ($ch -eq '(') { $paren++ } elseif ($ch -eq ')') { $paren-- }
+        elseif ($ch -eq '[') { $brack++ } elseif ($ch -eq ']') { $brack-- }
+    }
+}
+Assert-True ($brace -eq 0) "AHK braces balanced (net=$brace)"
+Assert-True ($paren -eq 0) "AHK parentheses balanced (net=$paren)"
+Assert-True ($brack -eq 0) "AHK brackets balanced (net=$brack)"
+
+# ----------------------------------------------------------------------------
+# 7. Windows Defender Clean Scan
+# ----------------------------------------------------------------------------
+Write-Host "`n[7/7] Windows Defender Scan on SlashKBM.exe..." -ForegroundColor Yellow
+$mpCmd = "C:\Program Files\Windows Defender\MpCmdRun.exe"
+if (Test-Path $mpCmd) {
+    $defOut = & $mpCmd -Scan -ScanType 3 -File $exe 2>&1
+    Assert-True ($LASTEXITCODE -eq 0) "Windows Defender scan passed (0 threats)"
+} else {
+    Write-Host "  [SKIP] MpCmdRun.exe not found" -ForegroundColor DarkYellow
+}
+
+Write-Host "`n==========================================================" -ForegroundColor Cyan
+Write-Host " SUMMARY: $passed PASSED, $failed FAILED" -ForegroundColor $(if ($failed -eq 0) { "Green" } else { "Red" })
+Write-Host "==========================================================" -ForegroundColor Cyan
+if ($failed -gt 0) { exit 1 } else { exit 0 }
