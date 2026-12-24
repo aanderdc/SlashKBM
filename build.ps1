@@ -7,7 +7,7 @@ if (-not (Test-Path $csc)) {
     throw "No se encontró el compilador C# de Windows en $csc"
 }
 
-$outExe = Join-Path $projectDir "SlashKBM.exe"
+$outExe = Join-Path $projectDir "AnderDracoKBM.exe"
 $manifest = Join-Path $projectDir "app.manifest"
 $iconFile = Join-Path $projectDir "app.ico"
 $sources = @(
@@ -21,7 +21,7 @@ $sources = @(
     (Join-Path $projectDir "src\Program.cs")
 )
 
-Write-Host "Compilando SlashKBM.exe..." -ForegroundColor Cyan
+Write-Host "Compilando AnderDracoKBM.exe..." -ForegroundColor Cyan
 
 $cscArgs = @(
     "/nologo",

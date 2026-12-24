@@ -1,59 +1,71 @@
-# 📘 Tutorial Súper Fácil — SlashKBM v2.0.0 (Para Principiantes)
+# 📘 Guía Fácil Paso a Paso — AnderDracoKBM v2.1.0 (Sin Saber Programar)
 
-**SlashKBM** convierte los controles de **cualquier Hack & Slash de PC** en un sistema moderno y cómodo de **Teclado + Ratón** (sin tocar ni modificar los archivos del juego, sin riesgo de ban y 100% portable).
+¿Nunca has instalado un mod o te lían las carpetas de Steam? **Tranquilo: con AnderDracoKBM NO tienes que tocar ni copiar nada dentro de la carpeta del juego.**
 
-Viene con **9 juegos listos nada más abrirlo** (*DMC4/SE*, *DMC3*, *DMC1*, *DMC2*, *DmC*, *Bayonetta*, *Ninja Gaiden Master Collection*, *Metal Gear Rising: Revengeance* y *NieR:Automata*) y te deja añadir **cualquier otro juego** con plantillas `.ini`.
-
----
-
-## 🚀 Paso 1: Descargar y Abrir (30 segundos)
-
-1. Descarga **`SlashKBM_Standalone_v2.0.0.zip`** desde [Releases de GitHub](https://github.com/aanderdc/dmc-kbm-mod/releases/latest) (o la edición **AHK v2** en texto plano si prefieres AutoHotkey).
-2. **Descomprime toda la carpeta** (es importante mantener la carpeta **`profiles/`** al lado de `SlashKBM.exe`).
-3. Haz doble clic en **`SlashKBM.exe`**.
-   - Si Windows muestra *"Windows protegió su PC"* (SmartScreen), pulsa **Más información → Ejecutar de todas formas** (ocurre en programas indie sin firma de pago; el código es 100% abierto).
-   - Si tu juego se ejecuta como Administrador, pulsa el botón **`Modo Admin`** arriba a la derecha.
+**AnderDracoKBM** es un programa externo que funciona con **archivos de perfil `.ini` separados por juego** (cada entrega de Devil May Cry y cada Hack & Slash viejo tiene su propio `.ini` dedicado).
 
 ---
 
-## 🎮 Paso 2: Abre tu Juego (Auto-detección mágica)
+## 📦 Paso 1: Descomprimir el ZIP (¡Muy importante!)
 
-1. Deja `SlashKBM` abierto en segundo plano (puedes minimizarlo a la bandeja del sistema).
-2. Abre tu juego (por ejemplo **Devil May Cry 4 SE**, **Bayonetta**, **NieR:Automata**, **Ninja Gaiden** o **MGR**).
-3. **SlashKBM detecta automáticamente qué juego has abierto**, cambia los controles, habilidades, personajes y cámara para ESE juego exacto, y te muestra un pequeño aviso flotante.
-   - Al salir con **`Alt + Tab`**, el ratón se libera automáticamente para usar Windows normal.
+1. Haz **clic derecho** en el archivo `.zip` que descargaste → **Extraer todo...** (o con WinRAR / 7-Zip → *Extraer aquí*).
+2. Te quedará una carpeta normal (puedes ponerla en tu Escritorio o Documentos). Dentro verás:
+   - **`AnderDracoKBM.ahk`** (si bajaste la versión de Nexus Mods) o **`AnderDracoKBM.exe`** (si bajaste la versión Standalone de GitHub).
+   - La carpeta **`profiles/`** (aquí viven los archivos `.ini` de cada juego).
+   - ⚠️ **NO saques `AnderDracoKBM` fuera de esa carpeta.** La carpeta `profiles/` tiene que estar siempre al lado para que lea los juegos.
 
 ---
 
-## ⌨️ Paso 3: Los 4 Atajos Mágicos dentro del Juego
+## ▶️ Paso 2: Cómo abrirlo
 
-| Tecla (Editable) | Qué hace |
+### Si descargaste desde Nexus Mods (Edición AutoHotkey v2 — 100% texto plano)
+1. Instala **AutoHotkey v2** (gratis y oficial): https://www.autohotkey.com/ *(descarga v2.0 y dale a Instalar, tarda 10 segundos)*.
+2. Haz doble clic en **`AnderDracoKBM.ahk`**. ¡Listo!
+
+### Si descargaste desde GitHub (Edición Standalone `.exe`)
+1. Haz doble clic directamente en **`AnderDracoKBM.exe`** (no requiere instalar nada extra).
+   - Si Windows muestra *"Windows protegió su PC"*, pulsa **Más información → Ejecutar de todas formas**.
+
+> 💡 **¿El juego no responde a los clics?** Pulsa el botón **`Modo Admin`** arriba a la derecha dentro de AnderDracoKBM.
+
+---
+
+## 🎮 Paso 3: Cada Juego Tiene su Propio `.ini` (Auto-detección)
+
+Dentro de la carpeta `profiles/` ya vienen incluidos perfiles dedicados para cada entrega:
+- **Devil May Cry (1 `.ini` para cada juego):**
+  - `dmc4se.ini` → DMC4 / Special Edition (*Nero, Dante, Vergil, Lady, Trish*)
+  - `dmc3.ini` → DMC3 HD Collection y DMC3 (2006) (*Dante, Vergil*)
+  - `dmc1.ini` → DMC1 HD Collection (*Dante*, esquema Clásico automático)
+  - `dmc2.ini` → DMC2 HD Collection (*Dante, Lucia*)
+  - `dmc_2013.ini` → DmC: Devil May Cry (opcional)
+- **Clásicos Hack & Slash SIN soporte de ratón en PC:**
+  - `castlevania_los.ini` → *Castlevania: Lords of Shadow*
+  - `onimusha_warlords.ini` → *Onimusha: Warlords*
+  - `dynasty_warriors_8.ini` → *Dynasty Warriors 8: Xtreme Legends*
+  - `chaos_legion.ini` → *Chaos Legion (2003)*
+  - `god_hand_pcsx2.ini` → *God Hand (PCSX2)*
+- **Bonus Acción Moderna:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
+
+**¿Qué tengo que hacer para jugar a otro DMC o a otro juego?**
+- **¡Nada!** Deja AnderDracoKBM abierto (puedes minimizarlo) y abre tu juego. **AnderDracoKBM detecta automáticamente el juego que abriste** y carga su `.ini` con sus habilidades, personajes y cámara.
+- Y si alguien te pasa un archivo `.ini` de otro juego, solo pulsa **`Importar .ini`** dentro del programa y lo carga automáticamente (ni siquiera tienes que buscar carpetas).
+
+---
+
+## ⌨️ Paso 4: Los 4 Atajos dentro del Juego
+
+| Tecla (Puedes cambiarla) | Qué hace |
 |---|---|
-| **`F1`** | **Activa / Pausa** SlashKBM al instante (útil para menús). |
-| **`F2`** | **Cambia de Esquema (Preset)** del juego actual (ej. en DMC4: *Estilo DMC5* ↔ *Clásico*; en Bayonetta: *Estándar* ↔ *Esquiva RMB*). |
-| **`F3`** | **Enciende / Apaga la cámara por ratón**. |
-| **`F4`** | **Cambia de Personaje** del juego actual (ej. en DMC4: *Nero → Dante → Vergil → Lady → Trish*; en NieR: *2B → 9S → A2*; en Bayonetta: *Bayonetta → Jeanne → Rosa*). |
+| **`F1`** | **Activa / Pausa** AnderDracoKBM (útil si entras a un menú). |
+| **`F2`** | **Cambia de Esquema** del juego actual (ej. en DMC4: *Estilo DMC5* ↔ *Clásico*). |
+| **`F3`** | **Activa / Apaga la cámara por ratón**. |
+| **`F4`** | **Cambia de Personaje** del juego actual (ej. *Nero → Dante → Vergil → Lady → Trish*). |
 
-> 💡 ¿Usas trainers como `dmc4_hook` o `DDMK` que también usan `F1`? Ve a la pestaña **Personaje, Toggle y Atajos** y cambia `F1/F2/F3/F4` a cualquier otra tecla (ej. `F8`–`F11`).
-
----
-
-## 🖱️ Paso 4: Personalizar Controles y Modo Toggle Hold
-
-1. **Cambiar cualquier botón**: En la pestaña **Controles**, elige tu juego arriba, haz clic en el botón de la acción que quieras cambiar y pulsa la nueva tecla o botón de ratón (`Supr` para borrar, `Esc` para cancelar). ¡Se guarda automáticamente en `profiles/<juego>.ini`!
-2. **Activar Toggle Hold (descansa tus dedos)**: Ve a **Personaje, Toggle y Atajos** y marca cualquier acción para que **1 clic la mantenga pulsada y un 2º clic la suelte**.
-   - Por defecto ya viene activo en **Pistola** para *Nero/Vergil* (Blue Rose Charge Shot / Espadas Invocadas), **Disparo del Pod** para *2B* en *NieR:Automata* y **Lock-On** para *Rosa* en *Bayonetta*.
+- **Para cambiar cualquier botón:** Abre la pestaña **Controles**, elige tu juego arriba, haz clic en el botón que quieres cambiar y pulsa la nueva tecla o botón de ratón (`Supr` borra, `Esc` cancela).
+- **Para no cansarte el dedo (Toggle Hold):** En **Toggle Hold y Atajos**, marca una acción para que **1 clic la mantenga pulsada y otro clic la suelte** (ya viene activado de serie en *Pistola* de Nero/Vergil, *Absorber Almas* de Samanosuke y *Pod* de 2B).
 
 ---
 
-## 🧩 Paso 5: ¿Quieres añadir otro juego?
-
-- Pulsa **`+ Nuevo Juego`** arriba a la derecha, o lee la guía paso a paso con ejemplos listos en [CREAR_PLANTILLAS.md](CREAR_PLANTILLAS.md).
-
----
-
-## ❓ Solución rápida de problemas
-
-- **No responde dentro del juego:** Pulsa **`Modo Admin`** en SlashKBM y comprueba que arriba pone `MOD: ACTIVO (F1)`.
-- **En DMC4/DMC3 la cámara va muy rápido o lento:** Ve a **Cámara y Ratón**, ajusta **Sensibilidad X/Y** o activa **Cámara proporcional velocidad variable**.
-- **Quiero probar sin abrir el juego:** Ve a la última pestaña **Probador en Vivo**, pulsa **`▶ Activar Modo Prueba Local`** y mueve/haz clic dentro del radar.
+## 🧩 ¿Quieres jugar a un Hack & Slash viejo que NO está en la lista?
+Lee nuestra guía súper sencilla sin código en **[CREAR_PLANTILLAS.md](CREAR_PLANTILLAS.md)** — en 2 minutos y solo con el Bloc de Notas puedes añadir **cualquier juego viejo sin ratón**.

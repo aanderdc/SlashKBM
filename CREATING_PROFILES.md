@@ -1,150 +1,94 @@
-# 🧩 How to Create or Edit Game Profiles (`.ini`) in SlashKBM
+# 🧩 How to Add Any Old No-Mouse Hack & Slash Game (Zero Programming!)
 
-With **SlashKBM v2.0.0**, anyone can add support for **any PC Hack & Slash or action game** (*God Hand*, *Darksiders*, *Hi-Fi RUSH*, *Soulstice*, *Castlevania: Lords of Shadow*, *Sifu*, emulators like PCSX2/RPCS3, etc.) without writing a single line of code.
+Have an old PC Hack & Slash game (*Ninja Blade*, *X-Blades*, *Samurai Warriors*, *Knights Contract*, *Castlevania*, *Onimusha*, or a PS2/PS3 emulator game) that **only lets you play on keyboard (`J/K/L/I` + Arrows)** and completely ignores your mouse?
 
-Everything is driven by plain-text `.ini` files inside the **`profiles/`** folder. Both `SlashKBM.exe` and `SlashKBM.ahk` read the exact same files!
-
----
-
-## ⚡ Quick Start (2 Minutes)
-
-### Option A: Inside the SlashKBM App
-1. Open `SlashKBM.exe` and click the purple **`+ New Game`** button.
-2. Enter the Game Name, `.exe` Process Name, and Character names (comma-separated).
-3. Done! SlashKBM generates `profiles/<game>.ini` and lets you rebind controls and add actions visually.
-
-### Option B: Copy-Paste Template in Notepad
-1. Open the **`profiles/`** folder.
-2. Duplicate **`_TEMPLATE.ini`** and rename it (e.g., `darksiders.ini`).
-   - ⚠️ **Important:** Remove the leading underscore `_`. Files starting with `_` are ignored by the auto-loader.
-3. Edit the game name, process name, actions, presets, and characters in Notepad.
-4. Click **`Reload .ini`** inside SlashKBM — your new game loads live with zero restart!
+With **AnderDracoKBM**, you can give it full **Mouse Combat + Mouse Camera** in **3 simple steps** — no programming and no hunting for Steam mod directories!
 
 ---
 
-## 🔍 Step 1: Find Your Game's Process Name (`Processes=`)
-
-1. Launch your game, then press **`Ctrl + Shift + Esc`** to open **Task Manager**.
-2. Switch to the **Details** tab and locate your game's `.exe` (e.g., `Hi-Fi-RUSH.exe`).
-3. Strip `.exe` and add it to `[Game]` (comma-separated if a game has multiple executables):
-   ```ini
-   Processes=Hi-Fi-RUSH
-   ```
+## 🤔 First: What is an `.ini` file?
+An `.ini` file is just a **plain text file** that opens in Windows **Notepad**.
+- Every game has its own `.ini` inside the **`profiles/`** folder (right next to `AnderDracoKBM.exe` or `AnderDracoKBM.ahk`).
+- When you launch that game, AnderDracoKBM reads its text file and translates your mouse clicks and mouse movement into the keyboard keys the old game expects.
 
 ---
 
-## 📖 Step 2: Profile `.ini` Anatomy
+## 🚀 Step-by-Step Example: Adding *Ninja Blade* (2009 Keyboard-Only PC Port)
 
-Every profile has 4 clean sections:
+### Step 1: Check the game's keyboard keys
+Open the old game's **Options → Keyboard Controls** and write down the keys it uses:
+- Fast Sword = `J`
+- Heavy Sword = `I`
+- Ninjutsu = `L`
+- Jump = `K`
+- Guard / Dodge = `LShift`
+- Camera = Arrow Keys (`Up, Down, Left, Right`)
 
-### 1. `[Game]` — Game Metadata & Camera Flags
+### Step 2: Find the game's `.exe` name (30 seconds)
+1. While the game is running, press **`Ctrl + Shift + Esc`** to open **Task Manager**.
+2. Click the **Details** tab and find the game (e.g. `NinjaBlade.exe`).
+3. Remove `.exe` → **`NinjaBlade`**.
+
+### Step 3: Create your `.ini` file
+
+- **Easiest way (`AnderDracoKBM.exe`):** Click **`+ New Game`**, type the Game Name + Process Name (`NinjaBlade`), check *"Enable mouse-to-arrow camera"*, and click the buttons in **Controls** & **Profile Editor**!
+- **Notepad way (works for both `AnderDracoKBM.ahk` and `.exe`):**
+  1. Open the **`profiles/`** folder.
+  2. Copy **`_TEMPLATE.ini`** and rename the copy to **`ninja_blade.ini`** (**remove the leading `_`**, otherwise it's ignored).
+  3. Open `ninja_blade.ini` in **Notepad** and paste:
+
 ```ini
 [Game]
-Id=darksiders
-Name=Darksiders: Warmastered Edition
+Id=ninja_blade
+Name=Ninja Blade (2009 PC)
 Author=YourName
-Notes=Controls tuned for War | Controles ajustados para Guerra
-Processes=darksiders1
-EnableMouseCamera=false
+Notes=Old PC port with mouse combat & camera added! | Hack & Slash antiguo con ratón y cámara
+Processes=NinjaBlade
+EnableMouseCamera=true
 HorizontalOnlyCamera=false
-DefaultPreset=ActionKBM
-DefaultCharacter=War
+DefaultPreset=ModernKBM
+DefaultCharacter=Ken
 CameraKeys=Up,Down,Left,Right
-```
-- `Notes`: Bilingual `English | Spanish` (or single language without `|`).
-- `EnableMouseCamera`: `true` for arrow-key camera ports (DMC4, DMC3, Ninja Gaiden); `false` if the game already has native mouse look (Bayonetta, NieR, MGR, DmC).
-
-### 2. `[Actions]` — Unique Actions for This Game
-```ini
-; Format: ActionId = English Label | Spanish Label | InGameTargetKey
-[Actions]
-Light=Light Attack | Ataque Ligero | MouseLeft
-Heavy=Heavy Attack | Ataque Fuerte | MouseRight
-Dodge=Dodge / Dash | Esquivar | LShift
-Jump=Jump | Saltar | Space
-```
-
-### 3. `[Preset.<Name>]` — Layouts Cycled with `F2`
-Add 1, 2, or as many presets as you want:
-```ini
-[Preset.ActionKBM]
-Label=Modern Action KBM | Acción KBM Moderna
-Light=LMB,None
-Heavy=RMB,None
-Dodge=Shift,Mouse5
-Jump=Space,None
-```
-
-### 4. `[Character.<Name>]` — Characters Cycled with `F4`
-```ini
-[Character.Nero]
-Name=Nero
-Hint=Blue Rose Charge Shot (Toggle Gun ON) | Charge Shot (Toggle Pistola ON)
-ToggleActions=Gun
-```
-Optional per-character powers:
-- **`ToggleActions=Gun,LockOn`**: Turns listed actions into **Toggle Hold** (1 tap holds, 2nd tap releases — great for Nero Charge Shot, Vergil Summoned Swords, or NieR Pod Fire).
-- **`SwapActions=Melee:Gun`**: Swaps two action bindings automatically for that character (like **Lady** in DMC4SE).
-- **`ForcePreset=Classic`**: Forces a specific preset for this character.
-- **`Override.Dodge=RMB,Shift`**: Overrides a single action binding only for this character.
-
----
-
-## ⌨️ Supported Friendly Key Names
-
-| Input | Valid `.ini` Names |
-|---|---|
-| Left / Right / Middle Click | `LMB` (`MouseLeft`), `RMB` (`MouseRight`), `MMB` (`MouseMiddle`) |
-| Side Mouse Buttons | `Mouse4` (`Side4`, `MouseX1`), `Mouse5` (`Side5`, `MouseX2`) |
-| Mouse Wheel | `WheelUp` (`MouseWheelUp`), `WheelDown` (`MouseWheelDown`) |
-| Modifiers | `Shift` (`LShift`, `RShift`), `Ctrl` (`LCtrl`, `RCtrl`), `Alt` (`LAlt`, `RAlt`) |
-| Keys | `A`-`Z`, `0`-`9` (`D0`-`D9`), `Num0`-`Num9`, `F1`-`F12`, `Space`, `Tab`, `Enter`, `Up`, `Down`, `Left`, `Right` |
-| Empty | `None` |
-
----
-
-## 🎮 Ready-to-Use Example: *Hi-Fi RUSH* (`profiles/hifi_rush.ini`)
-
-```ini
-[Game]
-Id=hifi_rush
-Name=Hi-Fi RUSH
-Author=SlashKBM Community
-Notes=Rhythm action layout with Side4 Parry | Esquema rítmico con Parry en botón lateral
-Processes=Hi-Fi-RUSH
-EnableMouseCamera=false
-HorizontalOnlyCamera=false
-DefaultPreset=RhythmKBM
-DefaultCharacter=Chai
 
 [Actions]
-Light=Light Attack | Ataque Ligero | MouseLeft
-Heavy=Heavy Attack | Ataque Fuerte | MouseRight
-Jump=Jump | Saltar | Space
-Dash=Dash / Dodge | Esquivar | LShift
-Parry=Parry | Parry | R
-Magnet=Magnet Grapple | Gancho Magnético | Q
-Partner=Call Partner | Llamar Compañero | E
-Special=Special Attack | Ataque Especial | F
+; Format: ActionId = English Name | Spanish Name | InGameKeyboardKey
+LightAttack=Fast Sword | Espada Rápida | J
+HeavyAttack=Heavy Sword | Espada Fuerte | I
+Ninjutsu=Shuriken / Ninjutsu | Shuriken / Ninjutsu | L
+Jump=Jump | Saltar | K
+Guard=Block / Dodge | Bloquear / Esquivar | LShift
 
-[Preset.RhythmKBM]
-Label=Rhythm Pro (Side4 Parry) | Ritmo Pro (Lat4 Parry)
-Light=LMB,None
-Heavy=RMB,None
+[Preset.ModernKBM]
+Label=Modern KBM | KBM Moderno
+; Format: ActionId = YourPrimaryMouseOrKey, YourSecondaryOrNone
+LightAttack=LMB,None
+HeavyAttack=RMB,None
+Ninjutsu=Mouse4,F
 Jump=Space,None
-Dash=Shift,None
-Parry=Mouse4,R
-Magnet=Q,Mouse5
-Partner=E,MMB
-Special=F,None
+Guard=Shift,Mouse5
 
-[Character.Chai]
-Name=Chai
-Hint=Parry on Mouse4 for crisp beat timing | Parry en Lat.4 para clavar el ritmo
+[Character.Ken]
+Name=Ken Ogawa
+Hint=LMB Sword · RMB Heavy · Side4 Ninjutsu · Mouse moves camera!
 ToggleActions=
 ```
 
+  4. Save (`Ctrl + S`) and click **`Reload .ini`** inside AnderDracoKBM!
+
 ---
 
-## 🤝 Share Your Profiles!
-Use **Profile Editor (.ini) → Export .ini** and submit a Pull Request or Issue on [github.com/aanderdc/dmc-kbm-mod](https://github.com/aanderdc/dmc-kbm-mod) so other PC hack & slash players can enjoy your profile!
+## ⌨️ Key Name Cheat Sheet
+
+| Physical Button | Write in `.ini` |
+|---|---|
+| Left / Right / Middle Click | `LMB`, `RMB`, `MMB` |
+| Side Mouse Buttons | `Mouse4`, `Mouse5` |
+| Mouse Scroll Wheel | `WheelUp`, `WheelDown` |
+| Modifiers | `Shift`, `Ctrl`, `Alt` |
+| Letters / Numbers / Arrows | `A`-`Z`, `0`-`9`, `Space`, `Tab`, `Up`, `Down`, `Left`, `Right` |
+| Unbound | `None` |
+
+---
+
+## 📤 Sharing With Friends
+Send them just your small `.ini` file — they click **`Import .ini`** inside AnderDracoKBM and play immediately!

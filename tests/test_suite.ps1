@@ -1,8 +1,8 @@
 ﻿$ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$exe  = Join-Path $root "SlashKBM.exe"
-$ahk  = Join-Path $root "ahk\SlashKBM.ahk"
+$exe  = Join-Path $root "AnderDracoKBM.exe"
+$ahk  = Join-Path $root "ahk\AnderDracoKBM.ahk"
 $profilesDir = Join-Path $root "profiles"
 
 $passed = 0
@@ -19,14 +19,14 @@ function Assert-True($cond, $msg) {
 }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " SlashKBM v2.0.0 — Automated Verification Suite" -ForegroundColor Cyan
+Write-Host " AnderDracoKBM v2.1.0 — Automated Verification Suite" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # ----------------------------------------------------------------------------
 # 1. Binary & Built-in --selftest
 # ----------------------------------------------------------------------------
 Write-Host "`n[1/7] Binary & Built-in --selftest..." -ForegroundColor Yellow
-Assert-True (Test-Path $exe) "SlashKBM.exe exists"
+Assert-True (Test-Path $exe) "AnderDracoKBM.exe exists"
 $stOutFile = Join-Path $env:TEMP "slashkbm_selftest_out.txt"
 $stErrFile = Join-Path $env:TEMP "slashkbm_selftest_err.txt"
 if (Test-Path $stOutFile) { Remove-Item $stOutFile -Force }
@@ -35,7 +35,7 @@ $stProc = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThr
 $stOut = if (Test-Path $stOutFile) { Get-Content $stOutFile -Raw } else { "" }
 $stErr = if (Test-Path $stErrFile) { Get-Content $stErrFile -Raw } else { "" }
 if ($stErr) { Write-Host "  [STDERR] $stErr" -ForegroundColor DarkRed }
-Assert-True ($stProc.ExitCode -eq 0) "SlashKBM.exe --selftest exited with code 0"
+Assert-True ($stProc.ExitCode -eq 0) "AnderDracoKBM.exe --selftest exited with code 0"
 Assert-True ($stOut -match "SELFTEST_OK") "Output contains SELFTEST_OK"
 Remove-Item $stOutFile,$stErrFile -Force -ErrorAction SilentlyContinue
 
@@ -45,6 +45,7 @@ Remove-Item $stOutFile,$stErrFile -Force -ErrorAction SilentlyContinue
 Write-Host "`n[2/7] Checking profiles/*.ini files..." -ForegroundColor Yellow
 $expectedFiles = @(
     "dmc4se.ini", "dmc3.ini", "dmc1.ini", "dmc2.ini", "dmc_2013.ini",
+    "castlevania_los.ini", "onimusha_warlords.ini", "dynasty_warriors_8.ini", "chaos_legion.ini", "god_hand_pcsx2.ini",
     "bayonetta.ini", "ninja_gaiden.ini", "mgr_revengeance.ini", "nier_automata.ini",
     "_TEMPLATE.ini"
 )
@@ -59,7 +60,7 @@ Write-Host "`n[3/7] Deep Engine, Profiles, ToggleActions, SwapActions & Camera t
 $childScript = @'
 $ErrorActionPreference = "Stop"
 $root = $args[0]
-$exe  = Join-Path $root "SlashKBM.exe"
+$exe  = Join-Path $root "AnderDracoKBM.exe"
 $profilesDir = Join-Path $root "profiles"
 [void][System.Reflection.Assembly]::LoadFrom($exe)
 
@@ -68,23 +69,34 @@ function Check($cond, $name) {
     if ($cond) { $results.Add("PASS|$name") } else { $results.Add("FAIL|$name") }
 }
 
-$tmpSettings = Join-Path $env:TEMP "slashkbm_suite_settings.ini"
+$tmpSettings = Join-Path $env:TEMP "anderdracokbm_suite_settings.ini"
 if (Test-Path $tmpSettings) { Remove-Item $tmpSettings -Force }
 
 $cfg = [DmcKbmMod.ModConfig]::LoadOrCreate($tmpSettings, $profilesDir)
-Check ($cfg.Games.Count -eq 9) "Exactly 9 active game profiles loaded (ignoring _TEMPLATE.ini)"
+Check ($cfg.Games.Count -eq 14) "Exactly 14 active game profiles loaded (ignoring _TEMPLATE.ini)"
 Check (-not ($cfg.Games | Where-Object { $_.Id -like "_*" })) "_TEMPLATE.ini excluded from active games"
 
-# Check all 9 games loaded with unique actions & characters
+# Check all 14 games loaded with unique actions & characters
 [DmcKbmMod.GameProfile]$dmc4 = $cfg.FindGameById("dmc4se")
 [DmcKbmMod.GameProfile]$dmc3 = $cfg.FindGameById("dmc3")
 [DmcKbmMod.GameProfile]$dmc1 = $cfg.FindGameById("dmc1")
 [DmcKbmMod.GameProfile]$dmc2 = $cfg.FindGameById("dmc2")
 [DmcKbmMod.GameProfile]$dmcr = $cfg.FindGameById("dmc_2013")
+[DmcKbmMod.GameProfile]$clos = $cfg.FindGameById("castlevania_los")
+[DmcKbmMod.GameProfile]$onim = $cfg.FindGameById("onimusha_warlords")
+[DmcKbmMod.GameProfile]$dw8  = $cfg.FindGameById("dynasty_warriors_8")
+[DmcKbmMod.GameProfile]$cleg = $cfg.FindGameById("chaos_legion")
+[DmcKbmMod.GameProfile]$gh   = $cfg.FindGameById("god_hand_pcsx2")
 [DmcKbmMod.GameProfile]$bayo = $cfg.FindGameById("bayonetta")
 [DmcKbmMod.GameProfile]$ng   = $cfg.FindGameById("ninja_gaiden")
 [DmcKbmMod.GameProfile]$mgr  = $cfg.FindGameById("mgr_revengeance")
 [DmcKbmMod.GameProfile]$nier = $cfg.FindGameById("nier_automata")
+
+Check ($clos.FindAction("DirectAttack") -ne $null -and $clos.FindAction("LightMagic") -ne $null) "Castlevania LoS profile loaded with Whip & Light/Shadow Magic"
+Check ($onim.FindCharacter("Samanosuke").ToggleActions.Contains("Absorb")) "Onimusha Samanosuke has ToggleActions=Absorb"
+Check ($dw8.EnableMouseCamera -and $dw8.FindAction("Musou") -ne $null) "Dynasty Warriors 8 has Mouse Camera ON & Musou action"
+Check ($cleg.EnableMouseCamera -and $cleg.Characters.Count -eq 2) "Chaos Legion (2003) has Mouse Camera ON & Sieg/Arcia"
+Check ($gh.ProcessNames -contains "pcsx2-qt" -and $gh.FindAction("Roulette") -ne $null) "God Hand (PCSX2) profile loaded cleanly"
 
 Check ($dmc4.Characters.Count -eq 5) "DMC4SE has 5 characters (Nero/Dante/Vergil/Lady/Trish)"
 Check ($dmc3.Characters.Count -eq 2 -and ($dmc3.ProcessNames -contains "dmc3se")) "DMC3 covers both HDC (dmc3) & 2006 (dmc3se)"
@@ -244,12 +256,12 @@ Write-Host "`n[4/7] Real GUI Launch & Clean Exit..." -ForegroundColor Yellow
 $proc = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Milliseconds 1400
 $proc.Refresh()
-Assert-True (-not $proc.HasExited) "SlashKBM.exe GUI stayed running cleanly"
-Assert-True ($proc.MainWindowTitle -like "*SlashKBM*2.0.0*") "Main window title shows SlashKBM v2.0.0"
+Assert-True (-not $proc.HasExited) "AnderDracoKBM.exe GUI stayed running cleanly"
+Assert-True ($proc.MainWindowTitle -like "*AnderDracoKBM*2.1.0*") "Main window title shows AnderDracoKBM v2.1.0"
 $closed = $proc.CloseMainWindow()
 $exited = $proc.WaitForExit(4000)
 if (-not $exited) { $proc.Kill() }
-Assert-True ($closed -and $exited) "SlashKBM.exe closed gracefully on WM_CLOSE"
+Assert-True ($closed -and $exited) "AnderDracoKBM.exe closed gracefully on WM_CLOSE"
 
 # ----------------------------------------------------------------------------
 # 5. Visual UI Rendering & Screenshot Verification (DMC4SE vs Bayonetta vs Tabs)
@@ -264,7 +276,7 @@ $root = $args[0]
 $shotDir = $args[1]
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[void][System.Reflection.Assembly]::LoadFrom((Join-Path $root "SlashKBM.exe"))
+[void][System.Reflection.Assembly]::LoadFrom((Join-Path $root "AnderDracoKBM.exe"))
 
 $tmpSet = Join-Path $shotDir "render_settings.ini"
 $form = New-Object DmcKbmMod.MainForm($tmpSet, (Join-Path $root "profiles"))
@@ -281,12 +293,12 @@ $form.DrawToBitmap($bmp1, (New-Object System.Drawing.Rectangle(0, 0, $form.Width
 $bmp1.Save((Join-Path $shotDir "ui_dmc4se_controls.png"))
 $bmp1.Dispose()
 
-# Shot 2: Bayonetta Controls Tab (proving dynamic actions & characters!)
-$form.SelectGameById("bayonetta", $true)
+# Shot 2: Castlevania LoS Controls Tab (classic no-mouse Hack & Slash!)
+$form.SelectGameById("castlevania_los", $true)
 [System.Windows.Forms.Application]::DoEvents()
 $bmp2 = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
 $form.DrawToBitmap($bmp2, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
-$bmp2.Save((Join-Path $shotDir "ui_bayonetta_controls.png"))
+$bmp2.Save((Join-Path $shotDir "ui_castlevania_controls.png"))
 $bmp2.Dispose()
 
 # Shot 3: NieR:Automata Tab 3 (Toggle Hold & Hotkeys)
@@ -319,7 +331,7 @@ Set-Content -Path $tmpChild2 -Value $renderScript -Encoding UTF8
 $shotOut = powershell -NoProfile -ExecutionPolicy Bypass -File $tmpChild2 $root $shotDir
 Remove-Item $tmpChild2 -Force -ErrorAction SilentlyContinue
 Assert-True (($shotOut -join "`n") -match "SHOTS_OK") "Captured all 4 multi-game UI verification screenshots"
-foreach ($sf in @("ui_dmc4se_controls.png", "ui_bayonetta_controls.png", "ui_nier_toggle_tab.png", "ui_profile_editor_tab.png")) {
+foreach ($sf in @("ui_dmc4se_controls.png", "ui_castlevania_controls.png", "ui_nier_toggle_tab.png", "ui_profile_editor_tab.png")) {
     $fp = Join-Path $shotDir $sf
     Assert-True ((Test-Path $fp) -and ((Get-Item $fp).Length -gt 10000)) "Screenshot valid: $sf"
 }
@@ -327,8 +339,8 @@ foreach ($sf in @("ui_dmc4se_controls.png", "ui_bayonetta_controls.png", "ui_nie
 # ----------------------------------------------------------------------------
 # 6. AutoHotkey v2 Script Static Validation (ahk/SlashKBM.ahk)
 # ----------------------------------------------------------------------------
-Write-Host "`n[6/7] AutoHotkey v2 (ahk/SlashKBM.ahk) Static Validation..." -ForegroundColor Yellow
-Assert-True (Test-Path $ahk) "ahk/SlashKBM.ahk exists"
+Write-Host "`n[6/7] AutoHotkey v2 (ahk/AnderDracoKBM.ahk) Static Validation..." -ForegroundColor Yellow
+Assert-True (Test-Path $ahk) "ahk/AnderDracoKBM.ahk exists"
 $ahkText = Get-Content -Path $ahk -Raw -Encoding UTF8
 Assert-True ($ahkText -match "#Requires AutoHotkey v2\.0") "AHK declares #Requires AutoHotkey v2.0"
 Assert-True ($ahkText -match "ProfilesDir") "AHK loads dynamic profiles/*.ini folder"
@@ -360,7 +372,7 @@ Assert-True ($brack -eq 0) "AHK brackets balanced (net=$brack)"
 # ----------------------------------------------------------------------------
 # 7. Windows Defender Clean Scan
 # ----------------------------------------------------------------------------
-Write-Host "`n[7/7] Windows Defender Scan on SlashKBM.exe..." -ForegroundColor Yellow
+Write-Host "`n[7/7] Windows Defender Scan on AnderDracoKBM.exe..." -ForegroundColor Yellow
 $mpCmd = "C:\Program Files\Windows Defender\MpCmdRun.exe"
 if (Test-Path $mpCmd) {
     $defOut = & $mpCmd -Scan -ScanType 3 -File $exe 2>&1

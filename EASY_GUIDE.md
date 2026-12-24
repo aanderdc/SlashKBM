@@ -1,50 +1,64 @@
-# 📘 Easy Beginner's Guide — SlashKBM v2.0.0
+# 📘 Easy Step-by-Step Guide — AnderDracoKBM v2.1.0 (Zero Coding Needed)
 
-**SlashKBM** turns **any PC Hack & Slash game** into a comfortable, modern **Keyboard & Mouse** experience — without modifying a single game file (100% portable, zero DLL injection).
+Never installed a PC mod before or confused by Steam mod folders? **No worries: AnderDracoKBM NEVER touches or modifies your game folders.**
 
-It ships with **9 ready-to-play game profiles** (*DMC4/SE*, *DMC3*, *DMC1*, *DMC2*, *DmC*, *Bayonetta*, *Ninja Gaiden Master Collection*, *Metal Gear Rising: Revengeance*, and *NieR:Automata*) and supports **any other PC action game** via drop-in `.ini` templates.
-
----
-
-## 🚀 Step 1: Download & Launch (30 Seconds)
-
-1. Download **`SlashKBM_Standalone_v2.0.0.zip`** from [GitHub Releases](https://github.com/aanderdc/dmc-kbm-mod/releases/latest) (or the plain-text **AutoHotkey v2** edition).
-2. **Extract the entire ZIP** — make sure the **`profiles/`** folder stays next to `SlashKBM.exe`.
-3. Double-click **`SlashKBM.exe`**.
-   - If Windows SmartScreen appears on an unsigned indie tool, click **More info → Run anyway** (full open-source code is in this repo).
-   - If your game runs elevated, click **`Run as Admin`** in the top-right header.
+**AnderDracoKBM** is an external tool powered by **separate `.ini` game profiles** — every Devil May Cry game and every classic no-mouse Hack & Slash port has its own dedicated `.ini` file!
 
 ---
 
-## 🎮 Step 2: Launch Your Game (Auto-Detection)
+## 📦 Step 1: Unzip Everything Together (Important!)
 
-1. Leave `SlashKBM` running in the background (minimizing sends it cleanly to the system tray).
-2. Open your game (*DMC4SE*, *Bayonetta*, *NieR:Automata*, *Ninja Gaiden*, *MGR*, etc.).
-3. **SlashKBM automatically detects the running game**, switches to that game's exact actions, presets, character roster, and camera rules, and shows a brief HUD toast.
-   - Pressing **`Alt + Tab`** automatically releases all keys and frees your cursor.
+1. **Right-click** the `.zip` file you downloaded → **Extract All...**
+2. Put the extracted folder anywhere you like (Desktop, Documents, etc.). Inside you will see:
+   - **`AnderDracoKBM.ahk`** (Nexus Mods edition) or **`AnderDracoKBM.exe`** (GitHub Standalone edition).
+   - The **`profiles/`** folder (holds one `.ini` file per game).
+   - ⚠️ **Do NOT drag the script/exe out of that folder.** The `profiles/` folder must stay right next to it.
 
 ---
 
-## ⌨️ Step 3: The 4 Essential In-Game Hotkeys
+## ▶️ Step 2: Launch It
 
-| Key (Rebindable) | What it does |
+### Nexus Mods Edition (AutoHotkey v2 — 100% Plain Text)
+1. Install **AutoHotkey v2** (free, official): https://www.autohotkey.com/ *(click Download v2.0 → Install, takes 10 seconds)*.
+2. Double-click **`AnderDracoKBM.ahk`**. Done!
+
+### GitHub Standalone Edition (`.exe`)
+1. Double-click **`AnderDracoKBM.exe`** (no extra install needed).
+   - If Windows SmartScreen appears on an unsigned indie tool, click **More info → Run anyway**.
+
+> 💡 **Game ignoring clicks?** Click **`Run Admin`** in the top-right corner of AnderDracoKBM.
+
+---
+
+## 🎮 Step 3: Each Game Has Its Own `.ini` (Auto-Detection!)
+
+Inside `profiles/`, you already have dedicated `.ini` files ready to go:
+- **Devil May Cry Series (1 dedicated `.ini` per game):**
+  - `dmc4se.ini`, `dmc3.ini`, `dmc1.ini`, `dmc2.ini`, `dmc_2013.ini`
+- **Classic PC Hack & Slash Ports with NO Native Mouse Support:**
+  - `castlevania_los.ini` (*Castlevania: Lords of Shadow*)
+  - `onimusha_warlords.ini` (*Onimusha: Warlords*)
+  - `dynasty_warriors_8.ini` (*Dynasty Warriors 8: Xtreme Legends*)
+  - `chaos_legion.ini` (*Chaos Legion 2003*)
+  - `god_hand_pcsx2.ini` (*God Hand via PCSX2*)
+- **Bonus Modern Action:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
+
+**Want to play another DMC or another Hack & Slash game?**
+- Just leave AnderDracoKBM open and launch your game — **it automatically detects the game and loads that game's `.ini`!**
+- If a friend shares a new `.ini` file with you, click **`Import .ini`** inside the app — you don't even have to look for folders!
+
+---
+
+## ⌨️ Step 4: The 4 In-Game Hotkeys
+
+| Key (Rebindable) | Action |
 |---|---|
-| **`F1`** | **Enable / Pause** SlashKBM instantly (handy for menus). |
-| **`F2`** | **Cycle Presets** for the active game (e.g., DMC4 *DMC5 Style* ↔ *Classic*; Bayonetta *Standard* ↔ *Dodge RMB*). |
+| **`F1`** | **Enable / Pause** AnderDracoKBM (handy for menus). |
+| **`F2`** | **Cycle Presets** for the active game (e.g. DMC4 *DMC5 Style* ↔ *Classic*). |
 | **`F3`** | **Toggle Mouse Camera ON / OFF**. |
-| **`F4`** | **Cycle Characters** for the active game (e.g., DMC4 *Nero → Dante → Vergil → Lady → Trish*; NieR *2B → 9S → A2*). |
-
-> 💡 Using trainers like `dmc4_hook` or `DDMK`? Rebind `F1–F4` inside **Character, Toggle & Hotkeys**.
+| **`F4`** | **Cycle Characters** for the active game (e.g. *Nero → Dante → Vergil → Lady → Trish*). |
 
 ---
 
-## 🖱️ Step 4: Customize Controls & Dynamic Toggle Hold
-
-1. **Rebind any action**: Open the **Controls** tab, click any primary/secondary button, and press your desired key, mouse button, or scroll wheel (`Del` clears, `Esc` cancels). Changes save directly into `profiles/<game>.ini`.
-2. **Enable Toggle Hold**: Open **Character, Toggle & Hotkeys** and check any action to turn it into **1-tap Hold / 2nd-tap Release** (pre-enabled for *Nero/Vergil Gun*, *NieR 2B Pod Fire*, and *Bayonetta Rosa Lock-On*).
-
----
-
-## 🧩 Step 5: Add Any Other Hack & Slash Game
-
-- Click **`+ New Game`** in the top bar, or follow the step-by-step template guide with copy-paste examples in [CREATING_PROFILES.md](CREATING_PROFILES.md).
+## 🧩 Want to Add an Old No-Mouse Hack & Slash Game?
+Read our super-simple, zero-programming guide in **[CREATING_PROFILES.md](CREATING_PROFILES.md)** — you can add **any old keyboard-only PC game** in 2 minutes using Notepad!

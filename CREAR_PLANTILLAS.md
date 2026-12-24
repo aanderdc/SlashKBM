@@ -1,214 +1,137 @@
-# 🧩 Cómo Crear o Editar Plantillas de Juegos (`.ini`) en SlashKBM
+# 🧩 Cómo Añadir Cualquier Hack & Slash Viejo sin Ratón (Sin Saber Programar)
 
-Con **SlashKBM v2.0.0** no necesitas saber programar para añadir **cualquier juego Hack & Slash o de acción en PC** (como *God Hand*, *Darksiders*, *Hi-Fi RUSH*, *Soulstice*, *Ultra Age*, *Castlevania: Lords of Shadow*, *Wanted: Dead*, emuladores PCSX2/RPCS3, etc.).
+¿Tienes un Hack & Slash antiguo en PC (como *Ninja Blade*, *X-Blades*, *Bujingai*, *Samurai Warriors*, *Bleach*, *Knights Contract*, *Castlevania*, o un juego de PS2/PS3 en emulador) que **solo deja jugar con teclado** (`J/K/L/I` y flechas) y **ignora el ratón**?
 
-Todo funciona con archivos `.ini` dentro de la carpeta **`profiles/`**. Tanto `SlashKBM.exe` como `SlashKBM.ahk` leen exactamente los mismos archivos.
-
----
-
-## ⚡ Forma Súper Rápida (En 2 minutos, sin tocar código)
-
-### Opción A: Desde la propia ventana de SlashKBM
-1. Abre `SlashKBM.exe` y pulsa el botón morado **`+ Nuevo Juego`**.
-2. Escribe el nombre del juego, el nombre del proceso `.exe` y los personajes separados por comas.
-3. ¡Listo! SlashKBM crea el archivo `profiles/tu_juego.ini` y te permite reasignar teclas y añadir acciones desde la pestaña **Controles** y **Editor de Perfiles (.ini)**.
-
-### Opción B: Copiando la plantilla con el Bloc de Notas
-1. Abre la carpeta **`profiles/`**.
-2. Copia el archivo **`_TEMPLATE.ini`** y renómbralo con el nombre de tu juego (por ejemplo, `darksiders.ini`).
-   - ⚠️ **Importante:** Quita el guion bajo `_` del principio. Los archivos que empiezan por `_` son plantillas de ejemplo y SlashKBM los ignora.
-3. Ábrelo con el Bloc de Notas, cambia los valores y guárdalo.
-4. En SlashKBM pulsa **`Recargar .ini`** (ni siquiera hace falta reiniciar el programa).
+Con **AnderDracoKBM** puedes darle soporte completo de **Ratón + Cámara por ratón** en **3 pasos sencillos**, sin saber nada de programación ni de carpetas de mods.
 
 ---
 
-## 🔍 Paso 1: ¿Cómo averiguo el nombre del proceso (`Processes=`) de mi juego?
-
-1. Abre tu juego y pulsa **`Alt + Tab`** (o `Ctrl + Shift + Esc`) para abrir el **Administrador de tareas**.
-2. Ve a la pestaña **Detalles** (o **Procesos** → haz clic derecho en el juego → *Ir a detalles*).
-3. Mira la columna **Nombre**, por ejemplo: `Darksiders1.exe` o `Hi-Fi-RUSH.exe`.
-4. En tu `.ini`, pon ese nombre **sin `.exe`** (puedes poner varios separados por coma si el juego tiene versión DX9/DX10 o remaster):
-   ```ini
-   Processes=DarksidersPC,Darksiders1
-   ```
+## 🤔 Primero: ¿Qué es un archivo `.ini`?
+Un `.ini` es **un simple archivo de texto**, exactamente igual que una nota del **Bloc de Notas** de Windows.
+- Cada juego tiene el suyo dentro de la carpeta **`profiles/`** (que está justo al lado de `AnderDracoKBM.exe` o `AnderDracoKBM.ahk`).
+- Cuando abres el juego, AnderDracoKBM lee ese archivo de texto y dice: *"¡Ah! El usuario abrió este juego viejo. Cuando pulse Clic Izquierdo le enviaré la tecla `J` al juego, y cuando mueva el ratón le enviaré las Flechas de cámara"*.
 
 ---
 
-## 📖 Paso 2: Anatomía de una plantilla `.ini`
+## 🚀 Cómo crear una plantilla para un juego viejo (Paso a Paso)
 
-Un perfil tiene solo **4 bloques** muy claros:
+Vamos a hacerlo con un ejemplo real: imagina que quieres jugar a ***Ninja Blade*** (un Hack & Slash antiguo de PC de 2009 con controles de teclado malísimos).
 
-### 1. `[Game]` — Datos del juego
+### Paso 1: Mira qué teclas usa el juego en su propio menú
+Abre el juego viejo, entra en **Opciones → Controles de teclado** y apúntate en un papel qué teclas usa el juego por defecto. Por ejemplo:
+- Espada rápida = **`J`**
+- Espada fuerte = **`I`**
+- Shuriken / Ninjutsu = **`L`**
+- Saltar = **`K`**
+- Bloquear / Esquivar = **`Shift Izquierdo`**
+- Mover cámara = **Flechas (`Up`, `Down`, `Left`, `Right`)**
+
+### Paso 2: Averigua el "nombre interno" del juego (30 segundos)
+1. Con el juego abierto, pulsa **`Ctrl + Shift + Esc`** para abrir el **Administrador de tareas** de Windows.
+2. Pulsa en la pestaña **Detalles** (icono de lista a la izquierda en Windows 11, o pestaña arriba en Windows 10).
+3. Busca tu juego en la lista y mira cómo acaba su nombre, por ejemplo: **`NinjaBlade.exe`**.
+4. Quédate con el nombre **sin `.exe`** → **`NinjaBlade`**.
+
+### Paso 3: Crea tu archivo `.ini` (elige la forma que te sea más fácil)
+
+#### Opción A (La más fácil — con botones, sin tocar archivos)
+1. Abre **`AnderDracoKBM.exe`** y pulsa el botón morado **`+ Nuevo Juego`**.
+2. Escribe el nombre (*Ninja Blade*), el proceso (*NinjaBlade*) y el personaje (*Ken Ogawa*), marca **"Activar cámara de ratón a flechas"** y pulsa **Crear Perfil**.
+3. Ve a la pestaña **Editor de Perfiles (.ini)** y asigna las teclas del juego que apuntaste en el Paso 1.
+4. Ve a la pestaña **Controles** y haz clic para elegir tus botones de ratón favoritos. ¡Listo!
+
+#### Opción B (Con el Bloc de Notas — vale tanto para `AnderDracoKBM.ahk` como para `.exe`)
+1. Abre la carpeta **`profiles/`** (está justo al lado de `AnderDracoKBM`).
+2. Haz clic derecho en **`_TEMPLATE.ini`** → **Copiar** → **Pegar**.
+3. Cambia el nombre de la copia a **`ninja_blade.ini`**.
+   - ⚠️ **MUY IMPORTANTE:** Quita el guion bajo `_` del principio. Los archivos que empiezan por `_` son solo ejemplos y el programa los ignora.
+4. Haz doble clic en **`ninja_blade.ini`** (se abre con el Bloc de Notas), borra lo de dentro y pega esto cambiando los nombres por los de tu juego:
+
 ```ini
 [Game]
-Id=darksiders
-Name=Darksiders: Warmastered Edition
+Id=ninja_blade
+Name=Ninja Blade (2009 PC)
 Author=TuNombre
-Notes=Controls tuned for War | Controles ajustados para Guerra
-Processes=darksiders1
-EnableMouseCamera=false
+Notes=Hack & Slash antiguo con ratón y cámara añadidos | Old PC port with mouse combat & camera
+Processes=NinjaBlade
+EnableMouseCamera=true
 HorizontalOnlyCamera=false
-DefaultPreset=ActionKBM
-DefaultCharacter=War
+DefaultPreset=ModernKBM
+DefaultCharacter=Ken
 CameraKeys=Up,Down,Left,Right
-```
-- `Notes`: Puedes escribir `Texto en Inglés | Texto en Español` (o solo un idioma sin `|`).
-- `EnableMouseCamera`: Pon `true` si el juego mueve la cámara con teclas de flecha (como DMC4/DMC3/Ninja Gaiden), o `false` si el juego ya tiene cámara nativa con el ratón (como Bayonetta, NieR o Darksiders).
-- `HorizontalOnlyCamera`: Pon `true` si la cámara del juego solo gira en horizontal (izquierda/derecha).
 
-### 2. `[Actions]` — Las habilidades reales del juego
-Cada línea define una acción única de ese juego:
-```ini
-; Formato: ID_Interno = Nombre Inglés | Nombre Español | TeclaRealDelJuego
+; ======================================================================
+; [Actions] = Lista de acciones DEL JUEGO
+; Formato:  NombreCorto = Nombre en Inglés | Nombre en Español | TeclaQueUsaElJuego
+; ======================================================================
 [Actions]
-Sword=Chaoseater Sword | Espada Devoracaos | MouseLeft
-Secondary=Secondary Weapon | Arma Secundaria | MouseRight
-Dash=Dash / Dodge | Esquivar / Dash | LShift
-Jump=Jump | Saltar | Space
-LockOn=Lock-On | Fijar Objetivo | Tab
-Wrath=Wrath Ability | Poder de Cólera | Q
-ChaosForm=Chaos Form | Forma del Caos | V
-```
-- **ID_Interno**: Un identificador corto sin espacios (`Sword`, `Dash`, `PodFire`...).
-- **TeclaRealDelJuego**: La tecla que el juego espera recibir según su propio menú de Opciones.
+LightAttack=Fast Sword | Espada Rápida | J
+HeavyAttack=Heavy Sword | Espada Fuerte | I
+Ninjutsu=Shuriken / Ninjutsu | Shuriken / Ninjutsu | L
+Jump=Jump | Saltar | K
+Guard=Block / Dodge | Bloquear / Esquivar | LShift
+Vision=Ninja Vision | Visión Ninja | Q
+SwitchWeapon=Switch Sword | Cambiar Espada | E
 
-### 3. `[Preset.Nombre]` — Esquemas intercambiables con `F2`
-Puedes crear **1, 2, 3 o los presets que quieras**:
-```ini
-[Preset.ActionKBM]
+; ======================================================================
+; [Preset.Nombre] = Qué botón de TU RATÓN/TECLADO quieres pulsar tú
+; Formato:  NombreCorto = BotónPrincipal, BotónSecundario (o None)
+; ======================================================================
+[Preset.ModernKBM]
 Label=Modern KBM | KBM Moderno
-; Formato: ID_Interno = EntradaPrincipal, EntradaSecundaria
-Sword=LMB,None
-Secondary=RMB,None
-Dash=Shift,Mouse5
+LightAttack=LMB,None
+HeavyAttack=RMB,None
+Ninjutsu=Mouse4,F
 Jump=Space,None
-LockOn=Tab,MMB
-Wrath=Mouse4,Q
-ChaosForm=F,V
-```
-- Si no quieres entrada secundaria, pon `None`.
+Guard=Shift,Mouse5
+Vision=Q,MMB
+SwitchWeapon=E,WheelDown
 
-### 4. `[Character.Nombre]` — Personajes intercambiables con `F4`
-Cada personaje puede tener sus propios trucos:
-```ini
-[Character.Nero]
-Name=Nero
-Hint=Charge Shot with 1 tap | Charge Shot con 1 toque
-ToggleActions=Gun
+; ======================================================================
+; [Character.Nombre] = Personajes del juego (se cambian con F4)
+; ======================================================================
+[Character.Ken]
+Name=Ken Ogawa
+Hint=LMB Espada · RMB Fuerte · Lat4 Ninjutsu · Ratón mueve cámara
+; Si quieres que alguna acción funcione con 1 clic (Toggle), pon su NombreCorto aquí:
+ToggleActions=
 ```
-Opciones especiales por personaje:
-- **`ToggleActions=Gun,LockOn`**: Convierte cualquier acción (separadas por coma) en **Toggle Hold** (1 toque la mantiene pulsada sin cansarte el dedo; 2º toque la suelta). Ideal para *Charge Shot* de Nero, *Espadas Invocadas* de Vergil o el *Pod* en NieR:Automata.
-- **`SwapActions=Melee:Gun`**: Intercambia los botones de dos acciones automáticamente al cambiar a ese personaje (como hace **Lady** en DMC4SE para disparar con Clic Izquierdo).
-- **`ForcePreset=Classic`**: Fuerza un preset concreto al seleccionar ese personaje.
-- **`Override.Dash=RMB,Shift`**: Cambia el botón de una acción concreta **solo** para ese personaje.
+
+5. Guarda el archivo en el Bloc de Notas (`Ctrl + S`).
+6. En AnderDracoKBM pulsa **`Recargar .ini`** → ¡tu juego antiguo aparecerá automáticamente en la lista!
 
 ---
 
-## ⌨️ Lista de nombres de teclas válidos (Alias amigables)
+## ⌨️ Chuleta de Nombres de Botones (Para copiar y pegar en el `.ini`)
 
-Puedes usar tanto los nombres largos como los atajos cortos:
+No hace falta memorizar nada, usa esta tabla:
 
-| Botón físico | Nombres válidos en `.ini` |
+| Lo que pulsas en tu PC | Qué escribir en el `.ini` |
 |---|---|
-| Clic Izquierdo | `LMB`, `MouseLeft`, `LButton` |
-| Clic Derecho | `RMB`, `MouseRight`, `RButton` |
-| Clic Central (Rueda) | `MMB`, `MouseMiddle`, `MButton` |
-| Botón Lateral 4 (Atrás) | `Mouse4`, `Side4`, `MouseX1`, `XButton1` |
-| Botón Lateral 5 (Adelante) | `Mouse5`, `Side5`, `MouseX2`, `XButton2` |
-| Rueda Arriba / Abajo | `WheelUp` / `WheelDown` (o `MouseWheelUp` / `MouseWheelDown`) |
-| Shift / Ctrl / Alt Izq | `Shift` (`LShift`), `Ctrl` (`LCtrl`), `Alt` (`LAlt`) |
-| Letras y números | `A`-`Z`, `0`-`9` (o `D0`-`D9`), `Num0`-`Num9` |
-| Especiales | `Space`, `Tab`, `Enter`, `Backspace`, `CapsLock`, `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown` |
-| Flechas y Función | `Up`, `Down`, `Left`, `Right`, `F1`-`F12` |
-| Sin asignar | `None` |
+| Clic Izquierdo del ratón | `LMB` |
+| Clic Derecho del ratón | `RMB` |
+| Clic en la rueda (botón central) | `MMB` |
+| Botón lateral atrás del ratón | `Mouse4` |
+| Botón lateral adelante del ratón | `Mouse5` |
+| Girar rueda arriba / abajo | `WheelUp` / `WheelDown` |
+| Tecla Shift / Ctrl / Alt (izquierda) | `Shift` / `Ctrl` / `Alt` |
+| Barra espaciadora | `Space` |
+| Cualquier letra o número | `A`..`Z`, `0`..`9` |
+| Flechas de dirección | `Up`, `Down`, `Left`, `Right` |
+| No asignar botón secundario | `None` |
 
 ---
 
-## 🎮 Ejemplos Listos para Copiar y Pegar
+## 🌟 Trucos Opcionales por Personaje (Muy útiles en Hack & Slash)
 
-### Ejemplo 1: *Hi-Fi RUSH* (`profiles/hifi_rush.ini`)
-```ini
-[Game]
-Id=hifi_rush
-Name=Hi-Fi RUSH
-Author=Comunidad SlashKBM
-Notes=Rhythm action layout with side-button Parry/Partner | Esquema rítmico con Parry y Compañeros en botones laterales
-Processes=Hi-Fi-RUSH
-EnableMouseCamera=false
-HorizontalOnlyCamera=false
-DefaultPreset=RhythmKBM
-DefaultCharacter=Chai
-
-[Actions]
-Light=Light Attack | Ataque Ligero | MouseLeft
-Heavy=Heavy Attack | Ataque Fuerte | MouseRight
-Jump=Jump | Saltar | Space
-Dash=Dash / Dodge | Esquivar | LShift
-Parry=Parry | Parry | R
-Magnet=Magnet Grapple | Gancho Magnético | Q
-Partner=Call Partner | Llamar Compañero | E
-Special=Special Attack | Ataque Especial | F
-
-[Preset.RhythmKBM]
-Label=Rhythm Pro (Side4 Parry) | Ritmo Pro (Lat4 Parry)
-Light=LMB,None
-Heavy=RMB,None
-Jump=Space,None
-Dash=Shift,None
-Parry=Mouse4,R
-Magnet=Q,Mouse5
-Partner=E,MMB
-Special=F,None
-
-[Character.Chai]
-Name=Chai
-Hint=Parry on Side 4 for effortless beat timing | Parry en Ratón Lat. 4 para clavar el ritmo
-ToggleActions=
-```
-
-### Ejemplo 2: *God Hand* en emulador PCSX2 (`profiles/god_hand.ini`)
-```ini
-[Game]
-Id=god_hand
-Name=God Hand (PCSX2)
-Author=Comunidad SlashKBM
-Notes=Map PCSX2 DualShock buttons to J/K/L/I/Shift/Space/Q/E | Asigna los botones de PCSX2 a J/K/L/I/Shift/Space/Q/E
-Processes=pcsx2-qt,pcsx2
-EnableMouseCamera=false
-HorizontalOnlyCamera=false
-DefaultPreset=Brawler
-DefaultCharacter=Gene
-
-[Actions]
-Combo=Square (Main Combo) | Cuadrado (Combo Principal) | J
-LowKick=Triangle (Guard Break) | Triángulo (Rompeguardia) | I
-Upper=Cross (Launcher) | Equis (Lanzador) | K
-Backfist=Circle (Special Kick) | Círculo (Patada Especial) | L
-DodgeBack=Right Stick Back (Duck/Backflip) | Esquiva Atrás | LShift
-QuickTurn=Quick 180 Turn | Giro Rápido 180° | Q
-Roulette=God Roulette | Ruleta | R
-Unleash=God Hand Unleash | Liberar God Hand | F
-
-[Preset.Brawler]
-Label=KBM Brawler | Brawler KBM
-Combo=LMB,None
-LowKick=RMB,None
-Upper=Mouse4,Space
-Backfist=Mouse5,E
-DodgeBack=Shift,None
-QuickTurn=Q,MMB
-Roulette=R,None
-Unleash=F,None
-
-[Character.Gene]
-Name=Gene
-Hint=LMB Combo + RMB Guard Break + Shift Backflip | LMB Combo + RMB Rompeguardia + Shift Esquiva
-ToggleActions=
-```
+Dentro de `[Character.Nombre]` puedes añadir cualquiera de estas líneas:
+- **`ToggleActions=Gun`** → Hace que con **1 solo toque** esa tecla se quede mantenida (perfecto para *Charge Shot* de Nero, *Absorber Almas* en Onimusha, o el *Pod* en NieR). Con otro toque se suelta.
+- **`SwapActions=Melee:Gun`** → Intercambia dos botones automáticamente al elegir ese personaje (así funciona **Lady** en DMC4SE para disparar con Clic Izquierdo).
+- **`EnableMouseCamera=true`** (en `[Game]`) → Pon `true` si el juego mueve la cámara con flechas y NO soporta ratón. Pon `false` si el juego tiene cámara fija (como DMC1, Onimusha o Castlevania LoS).
 
 ---
 
-## 🤝 Comparte tus plantillas con la comunidad
-¿Has creado una plantilla buenísima para otro Hack & Slash (*Soulstice*, *Wanted: Dead*, *Castlevania LoS*, *Scarlet Nexus*, *Nioh*, *Sekiro*, *Sifu*, *Lollipop Chainsaw*)?
-1. En SlashKBM ve a **Editor de Perfiles (.ini)** → **`Exportar .ini`**.
-2. Sube el archivo como Pull Request o Issue en [github.com/aanderdc/dmc-kbm-mod](https://github.com/aanderdc/dmc-kbm-mod) para incluirlo en futuras versiones oficiales.
+## 📤 Cómo compartir tu plantilla con otros jugadores
+Si creas un `.ini` para un Hack & Slash antiguo y funciona bien:
+1. Envía solo ese archivo `.ini` (pesa menos de 3 KB) a un amigo o súbelo a [GitHub](https://github.com/aanderdc/dmc-kbm-mod).
+2. La otra persona solo tiene que pulsar **`Importar .ini`** dentro de AnderDracoKBM y jugar al instante.

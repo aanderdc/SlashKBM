@@ -418,7 +418,7 @@ namespace DmcKbmMod
 
             var sb = new StringBuilder();
             sb.AppendLine("; =============================================================================");
-            sb.AppendLine("; SlashKBM Game Profile: " + Name);
+            sb.AppendLine("; AnderDracoKBM Game Profile: " + Name);
             sb.AppendLine("; Community-editable .ini profile. Drop into profiles/ folder to use.");
             sb.AppendLine("; =============================================================================");
             sb.AppendLine();
@@ -497,8 +497,8 @@ namespace DmcKbmMod
     // Global engine settings + dynamic profile loader from profiles/*.ini
     public class ModConfig
     {
-        public const string AppName = "SlashKBM";
-        public const string CurrentVersion = "2.0.0";
+        public const string AppName = "AnderDracoKBM";
+        public const string CurrentVersion = "2.1.0";
 
         public string Language { get; set; }
         public bool StartEnabled { get; set; }
@@ -648,7 +648,7 @@ namespace DmcKbmMod
         public void SaveSettings(string settingsPath)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("; SlashKBM v" + CurrentVersion + " — Global Engine Settings");
+            sb.AppendLine("; AnderDracoKBM v" + CurrentVersion + " — Global Engine Settings");
             sb.AppendLine("; Game-specific profiles live in the profiles/ folder (*.ini)");
             sb.AppendLine();
 

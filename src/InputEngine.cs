@@ -229,8 +229,8 @@ namespace DmcKbmMod
                     : "";
                 RaiseToast(
                     ModEnabled
-                        ? Localization.T("SLASHKBM: ENABLED", "SLASHKBM: ACTIVADO")
-                        : Localization.T("SLASHKBM: PAUSED", "SLASHKBM: PAUSADO"),
+                        ? Localization.T("ANDERDRACOKBM: ENABLED", "ANDERDRACOKBM: ACTIVADO")
+                        : Localization.T("ANDERDRACOKBM: PAUSED", "ANDERDRACOKBM: PAUSADO"),
                     ModEnabled ? info : Localization.T("Press ", "Pulsa ") + ModConfig.GetInputLabel(Config.HotkeyToggleMod) + Localization.T(" to resume", " para reactivar")
                 );
             }
