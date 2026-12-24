@@ -2090,18 +2090,22 @@ namespace DmcKbmMod
 
         private static Icon CreateAppIcon()
         {
+            try
+            {
+                Icon exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (exeIcon != null) return exeIcon;
+            }
+            catch { }
+
             using (var bmp = new Bitmap(32, 32))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.Clear(Color.FromArgb(20, 20, 28));
-                using (var br = new SolidBrush(AccentCrimson)) g.FillEllipse(br, 2, 2, 28, 28);
-                using (var f = new Font("Segoe UI", 13f, FontStyle.Bold))
-                using (var w = new SolidBrush(Color.White))
-                {
-                    var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                    g.DrawString("S", f, w, new RectangleF(0, 0, 32, 32), sf);
-                }
+                g.Clear(Color.FromArgb(14, 14, 20));
+                using (var pen = new Pen(AccentCrimson, 3.2f))
+                    g.DrawLine(pen, 5, 27, 27, 5);
+                using (var pen = new Pen(Color.White, 2.0f))
+                    g.DrawLine(pen, 9, 23, 27, 5);
                 return Icon.FromHandle(bmp.GetHicon());
             }
         }
