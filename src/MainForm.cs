@@ -124,7 +124,7 @@ namespace DmcKbmMod
             _toast = new OverlayToast();
             _lastTesterAction = Localization.T("Move mouse or press keys inside the box", "Mueve el ratón o pulsa teclas dentro del recuadro");
 
-            Text = "DMC KBM Mod — DMC4 / DMC4SE, DMC HD Collection & DmC";
+            Text = "DMC KBM Mod v1.2.0 — DMC4 / DMC4SE, DMC HD Collection & DmC";
             Size = new Size(900, 710);
             MinimumSize = new Size(840, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -619,6 +619,16 @@ namespace DmcKbmMod
                 if (!cancelled)
                 {
                     var preset = _config.GetPresetBindings(_config.ActivePreset);
+                    // Prevent binding conflicts: clear the same input from any other slot in this preset
+                    if (code != InputCode.None)
+                    {
+                        foreach (var kv in preset)
+                        {
+                            if (kv.Value.Primary == code) kv.Value.Primary = InputCode.None;
+                            if (kv.Value.Secondary == code) kv.Value.Secondary = InputCode.None;
+                        }
+                    }
+
                     ActionBinding binding;
                     if (!preset.TryGetValue(action, out binding))
                     {

@@ -7,8 +7,9 @@ ProcessSetPriority("AboveNormal")
 A_MaxHotkeysPerInterval := 400
 
 ; ============================================================================
-; DMC KBM Mod (AutoHotkey v2 Edition — v1.1.0)
-; Full Live Key & Mouse Rebinding + Mouse Camera + DMC5/Classic Switch
+; DMC KBM Mod (AutoHotkey v2 Edition — v1.2.0)
+; Hardened: Live Key/Mouse Rebinding + Conflict Dedup + Alt+Tab Safety +
+; Safe INI Parsing + Instant Focus Guard + Mouse Camera + DMC5/Classic Switch
 ; Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), and DmC (2013)
 ; 100% plain-text, open source: https://github.com/aanderdc/dmc-kbm-mod
 ; Compatible with dinput8.dll mods (DDMK, DMC3 Crimson, dmc4_hook, LauncherFix)
@@ -113,7 +114,7 @@ RegisterRawMouse(MainGui.Hwnd)
 RebuildDynamicHotkeys()
 OnMessage(0x00FF, OnRawInputMessage)
 OnExit(CleanupOnExit)
-SetTimer(PollActiveWindow, 120)
+SetTimer(PollActiveWindow, 80)
 SetTimer(UpdateTimers, 15)
 RefreshUi()
 MainGui.Show("w820 h620")
@@ -257,6 +258,41 @@ GetKeyDisplayLabel(k) {
 }
 
 ; ============================================================================
+; Safe INI Parsing Helpers (prevents crashes on manual edits or locale commas)
+; ============================================================================
+SafeInt(rawVal, fallback, minVal := -999999, maxVal := 999999) {
+    s := StrLower(Trim(String(rawVal)))
+    if (s = "true" || s = "yes" || s = "on")
+        return ClampNum(1, minVal, maxVal)
+    if (s = "false" || s = "no" || s = "off")
+        return ClampNum(0, minVal, maxVal)
+    try {
+        n := Integer(s)
+        return ClampNum(n, minVal, maxVal)
+    } catch {
+        return fallback
+    }
+}
+
+SafeFloat(rawVal, fallback, minVal := 0.1, maxVal := 5.0) {
+    s := StrReplace(Trim(String(rawVal)), ",", ".")
+    try {
+        f := Float(s)
+        return ClampNum(f, minVal, maxVal)
+    } catch {
+        return fallback
+    }
+}
+
+ClampNum(v, lo, hi) {
+    if (v < lo)
+        return lo
+    if (v > hi)
+        return hi
+    return v
+}
+
+; ============================================================================
 ; Configuration Load / Save (dmc_kbm_ahk.ini)
 ; ============================================================================
 LoadConfig() {
@@ -265,27 +301,28 @@ LoadConfig() {
         SaveConfig()
         return
     }
-    Cfg["Language"] := IniRead(ConfigPath, "General", "Language", Cfg["Language"])
-    Cfg["Preset"] := IniRead(ConfigPath, "General", "Preset", Cfg["Preset"])
-    Cfg["Enabled"] := Integer(IniRead(ConfigPath, "General", "Enabled", Cfg["Enabled"]))
-    Cfg["MouseCameraMaster"] := Integer(IniRead(ConfigPath, "General", "MouseCameraMaster", Cfg["MouseCameraMaster"]))
-    Cfg["LockCursor"] := Integer(IniRead(ConfigPath, "General", "LockCursor", Cfg["LockCursor"]))
-    Cfg["ShowToast"] := Integer(IniRead(ConfigPath, "General", "ShowToast", Cfg["ShowToast"]))
+    Cfg["Language"] := Trim(IniRead(ConfigPath, "General", "Language", Cfg["Language"]))
+    presetVal := Trim(IniRead(ConfigPath, "General", "Preset", Cfg["Preset"]))
+    Cfg["Preset"] := (presetVal = "Classic") ? "Classic" : "DMC5"
+    Cfg["Enabled"] := SafeInt(IniRead(ConfigPath, "General", "Enabled", Cfg["Enabled"]), Cfg["Enabled"], 0, 1)
+    Cfg["MouseCameraMaster"] := SafeInt(IniRead(ConfigPath, "General", "MouseCameraMaster", Cfg["MouseCameraMaster"]), Cfg["MouseCameraMaster"], 0, 1)
+    Cfg["LockCursor"] := SafeInt(IniRead(ConfigPath, "General", "LockCursor", Cfg["LockCursor"]), Cfg["LockCursor"], 0, 1)
+    Cfg["ShowToast"] := SafeInt(IniRead(ConfigPath, "General", "ShowToast", Cfg["ShowToast"]), Cfg["ShowToast"], 0, 1)
 
-    Cfg["SensX"] := Float(IniRead(ConfigPath, "Camera", "SensX", Cfg["SensX"]))
-    Cfg["SensY"] := Float(IniRead(ConfigPath, "Camera", "SensY", Cfg["SensY"]))
-    Cfg["Deadzone"] := Integer(IniRead(ConfigPath, "Camera", "Deadzone", Cfg["Deadzone"]))
-    Cfg["ReleaseDelayMs"] := Integer(IniRead(ConfigPath, "Camera", "ReleaseDelayMs", Cfg["ReleaseDelayMs"]))
-    Cfg["WheelPulseMs"] := Integer(IniRead(ConfigPath, "Camera", "WheelPulseMs", Cfg["WheelPulseMs"]))
-    Cfg["InvertX"] := Integer(IniRead(ConfigPath, "Camera", "InvertX", Cfg["InvertX"]))
-    Cfg["InvertY"] := Integer(IniRead(ConfigPath, "Camera", "InvertY", Cfg["InvertY"]))
+    Cfg["SensX"] := SafeFloat(IniRead(ConfigPath, "Camera", "SensX", Cfg["SensX"]), Cfg["SensX"], 0.1, 4.0)
+    Cfg["SensY"] := SafeFloat(IniRead(ConfigPath, "Camera", "SensY", Cfg["SensY"]), Cfg["SensY"], 0.1, 4.0)
+    Cfg["Deadzone"] := SafeInt(IniRead(ConfigPath, "Camera", "Deadzone", Cfg["Deadzone"]), Cfg["Deadzone"], 0, 20)
+    Cfg["ReleaseDelayMs"] := SafeInt(IniRead(ConfigPath, "Camera", "ReleaseDelayMs", Cfg["ReleaseDelayMs"]), Cfg["ReleaseDelayMs"], 20, 150)
+    Cfg["WheelPulseMs"] := SafeInt(IniRead(ConfigPath, "Camera", "WheelPulseMs", Cfg["WheelPulseMs"]), Cfg["WheelPulseMs"], 25, 120)
+    Cfg["InvertX"] := SafeInt(IniRead(ConfigPath, "Camera", "InvertX", Cfg["InvertX"]), Cfg["InvertX"], 0, 1)
+    Cfg["InvertY"] := SafeInt(IniRead(ConfigPath, "Camera", "InvertY", Cfg["InvertY"]), Cfg["InvertY"], 0, 1)
 
-    Cfg["CamDMC4"] := Integer(IniRead(ConfigPath, "Games", "CamDMC4", Cfg["CamDMC4"]))
-    Cfg["CamDMC3"] := Integer(IniRead(ConfigPath, "Games", "CamDMC3", Cfg["CamDMC3"]))
-    Cfg["CamDMC3HorizOnly"] := Integer(IniRead(ConfigPath, "Games", "CamDMC3HorizOnly", Cfg["CamDMC3HorizOnly"]))
-    Cfg["CamDMC1"] := Integer(IniRead(ConfigPath, "Games", "CamDMC1", Cfg["CamDMC1"]))
-    Cfg["CamDMC2"] := Integer(IniRead(ConfigPath, "Games", "CamDMC2", Cfg["CamDMC2"]))
-    Cfg["CamDmC"] := Integer(IniRead(ConfigPath, "Games", "CamDmC", Cfg["CamDmC"]))
+    Cfg["CamDMC4"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC4", Cfg["CamDMC4"]), Cfg["CamDMC4"], 0, 1)
+    Cfg["CamDMC3"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC3", Cfg["CamDMC3"]), Cfg["CamDMC3"], 0, 1)
+    Cfg["CamDMC3HorizOnly"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC3HorizOnly", Cfg["CamDMC3HorizOnly"]), Cfg["CamDMC3HorizOnly"], 0, 1)
+    Cfg["CamDMC1"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC1", Cfg["CamDMC1"]), Cfg["CamDMC1"], 0, 1)
+    Cfg["CamDMC2"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC2", Cfg["CamDMC2"]), Cfg["CamDMC2"], 0, 1)
+    Cfg["CamDmC"] := SafeInt(IniRead(ConfigPath, "Games", "CamDmC", Cfg["CamDmC"]), Cfg["CamDmC"], 0, 1)
 
     ; Load custom presets
     for presetName in ["DMC5", "Classic"] {
@@ -355,11 +392,15 @@ SaveConfig() {
 }
 
 ; ============================================================================
-; Dynamic Hotkey Registration (Supports Full Live Rebinding!)
+; Dynamic Hotkey Registration (Instant Focus Guard + Alt+Tab Safety)
 ; ============================================================================
 IsRemapActive(*) {
-    global Cfg, ActiveGameId, IsCapturing
-    return (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "")
+    global Cfg, ActiveGameId, ActiveHwnd, IsCapturing
+    return (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "" && ActiveHwnd && WinActive("ahk_id " ActiveHwnd))
+}
+
+IsRemapActiveNoAlt(*) {
+    return (IsRemapActive() && !GetKeyState("Alt", "P"))
 }
 
 RebuildDynamicHotkeys() {
@@ -367,10 +408,10 @@ RebuildDynamicHotkeys() {
 
     ReleaseAllHeldInputs()
 
-    ; Disable all previously registered dynamic hotkeys
-    HotIf(IsRemapActive)
-    for hk in RegisteredHotkeys {
-        try Hotkey(hk, "Off")
+    ; Disable all previously registered dynamic hotkeys across both HotIf contexts
+    for entry in RegisteredHotkeys {
+        HotIf(entry.cond)
+        try Hotkey(entry.hk, "Off")
     }
     RegisteredHotkeys := []
 
@@ -389,20 +430,24 @@ RebuildDynamicHotkeys() {
                 continue
             seenSources[srcNorm] := true
 
+            ; Never intercept Tab / F4 / Escape while Alt is held (keeps Alt+Tab / Alt+F4 native)
+            condFn := (srcNorm = "tab" || srcNorm = "f4" || srcNorm = "escape") ? IsRemapActiveNoAlt : IsRemapActive
+            HotIf(condFn)
+
             if (src = "WheelUp" || src = "WheelDown") {
                 hkPulse := "*" src
                 try {
                     Hotkey(hkPulse, MakePulseCallback(act), "On")
-                    RegisteredHotkeys.Push(hkPulse)
+                    RegisteredHotkeys.Push({ cond: condFn, hk: hkPulse })
                 }
             } else {
                 hkDown := "*" src
                 hkUp := "*" src " up"
                 try {
                     Hotkey(hkDown, MakeDownCallback(src, act), "On")
-                    RegisteredHotkeys.Push(hkDown)
+                    RegisteredHotkeys.Push({ cond: condFn, hk: hkDown })
                     Hotkey(hkUp, MakeUpCallback(src), "On")
-                    RegisteredHotkeys.Push(hkUp)
+                    RegisteredHotkeys.Push({ cond: condFn, hk: hkUp })
                 }
             }
         }
@@ -786,6 +831,9 @@ OnCaptureKeyDown(ih, vk, sc) {
     keyName := GetKeyName(Format("vk{:x}sc{:x}", vk, sc))
     if (keyName = "")
         return
+    ; Ignore reserved global mod hotkeys and Windows keys so users don't break controls
+    if (keyName = "F1" || keyName = "F2" || keyName = "F3" || keyName = "LWin" || keyName = "RWin")
+        return
     if (keyName = "Escape") {
         FinishCapture("", true)
         return
@@ -810,11 +858,22 @@ FinishCapture(keyVal, wasCancelled) {
 }
 
 OnRebindPresetClick(act, slotIdx, *) {
-    global Presets, Cfg
+    global Presets, Cfg, PlayerActions
     label := GetActionLabel(act)
     res := CaptureInputModal(T("Rebind: ", "Reasignar: ") label, true)
     if res.cancelled
         return
+    ; Deduplicate: clear this key from any other slot in the active preset to prevent silent conflicts
+    if (res.key != "") {
+        newNorm := StrLower(res.key)
+        activePreset := Presets[Cfg["Preset"]]
+        for otherAct in PlayerActions {
+            if (StrLower(activePreset[otherAct][1]) = newNorm)
+                activePreset[otherAct][1] := ""
+            if (StrLower(activePreset[otherAct][2]) = newNorm)
+                activePreset[otherAct][2] := ""
+        }
+    }
     Presets[Cfg["Preset"]][act][slotIdx] := res.key
     RebuildDynamicHotkeys()
     SaveConfig()
@@ -954,13 +1013,13 @@ HideHudToast() {
 BuildMainGui() {
     global MainGui, Ctrl, Cfg, PlayerActions, BindBtns, ActionLbls, AllGameKeyActions, GameKeyBtns, GameKeyLbls
 
-    MainGui := Gui("+MinSize800x600", "DMC KBM Mod v1.1.0 (AHK v2) — DMC4 / DMC4SE & DMC HD Collection")
+    MainGui := Gui("+MinSize800x600", "DMC KBM Mod v1.2.0 (AHK v2) — DMC4 / DMC4SE & DMC HD Collection")
     MainGui.BackColor := "121218"
     MainGui.SetFont("s9.5 cF2F4FA", "Segoe UI")
 
     ; --- Header ---
     MainGui.SetFont("s13 Bold cF2F4FA", "Segoe UI")
-    MainGui.AddText("x18 y12 w410", "DEVIL MAY CRY — KBM MOD v1.1.0")
+    MainGui.AddText("x18 y12 w410", "DEVIL MAY CRY — KBM MOD v1.2.0")
 
     MainGui.SetFont("s9 Bold", "Segoe UI")
     Ctrl["BtnLang"] := MainGui.AddButton("x480 y12 w86 h32", "EN / ES")
@@ -1305,7 +1364,7 @@ BuildTrayMenu() {
     A_TrayMenu.Add()
     A_TrayMenu.Add(T("Exit", "Salir"), (*) => ExitApp())
     A_TrayMenu.Default := T("Open Window", "Abrir Ventana")
-    A_IconTip := "DMC KBM Mod v1.1.0 (AHK v2)"
+    A_IconTip := "DMC KBM Mod v1.2.0 (AHK v2)"
 }
 
 RestartAsAdmin(*) {

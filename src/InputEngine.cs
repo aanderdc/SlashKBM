@@ -379,8 +379,12 @@ namespace DmcKbmMod
         {
             if (ActiveGame != null && ModEnabled && !_isCapturingBind)
             {
-                isSimulated = false;
-                return ActiveGame;
+                // Instant foreground check prevents stray remaps between 150ms poll ticks on Alt+Tab
+                if (_activeGameHwnd == IntPtr.Zero || NativeInput.GetForegroundWindow() == _activeGameHwnd)
+                {
+                    isSimulated = false;
+                    return ActiveGame;
+                }
             }
             if (IsTestModeEngaged())
             {
@@ -549,7 +553,15 @@ namespace DmcKbmMod
                         if (TryHandleHotkey(code, isDown))
                             return (IntPtr)1;
 
-                        // 3) Action remapping
+                        // 3) Never block critical Windows shortcuts (Alt+Tab, Alt+F4, Alt+Esc)
+                        if ((code == InputCode.Tab || code == InputCode.F4 || code == InputCode.Escape) && NativeInput.IsAltPhysicallyHeld())
+                        {
+                            ReleaseAllHeldKeys();
+                            UnclipCursorIfNeeded();
+                            return NativeInput.CallNextHookEx(_kbHook, nCode, wParam, lParam);
+                        }
+
+                        // 4) Action remapping
                         bool isSimulated;
                         GameProfile prof = GetEffectiveProfile(out isSimulated);
                         if (prof != null)

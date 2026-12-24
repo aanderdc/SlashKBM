@@ -239,6 +239,14 @@ namespace DmcKbmMod
         [DllImport("user32.dll")]
         public static extern bool SetProcessDPIAware();
 
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        public static bool IsAltPhysicallyHeld()
+        {
+            return (GetAsyncKeyState(0x12) & 0x8000) != 0; // VK_MENU (LAlt or RAlt)
+        }
+
         public static bool IsCurrentProcessAdmin()
         {
             try

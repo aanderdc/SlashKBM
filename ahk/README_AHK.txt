@@ -1,8 +1,9 @@
 ====================================================================
-DMC KBM Mod — AutoHotkey v2 Edition (v1.1.0)
-NEW in v1.1.0: Full Live Key & Mouse Rebinding (Primary + Secondary
-bindings for both DMC5 & Classic presets + customizable In-Game Keys)
-Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), and DmC (2013)
+DMC KBM Mod — AutoHotkey v2 Edition (v1.2.0)
+Hardened Release: Full Live Key & Mouse Rebinding + Auto Conflict
+Deduplication + Native Alt+Tab/Alt+F4 Safety + Safe INI Parsing +
+Instant Focus Guard + Mouse Camera + DMC5/Classic Preset Switch
+Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), & DmC (optional)
 100% Plain-Text Script (0 compiled .exe files — Safe to Use)
 ====================================================================
 
