@@ -20,7 +20,7 @@ A_MaxHotkeysPerInterval := 400
 ; - Configurable global hotkeys (F1/F2/F3/F4) + Alt+Tab / Alt+F4 safety
 ; - Bilingual EN / ES dark GUI + System Tray + Floating HUD Toast
 ;
-; GitHub: https://github.com/aanderdc/dmc-kbm-mod
+; GitHub: https://github.com/aanderdc/SlashKBM
 ; ============================================================================
 
 global AppVersion := "2.1.0"
@@ -1510,7 +1510,7 @@ BuildMainGui() {
     Ctrl["BtnImportIni"].OnEvent("Click", OnImportProfileClick)
 
     Ctrl["BtnUpdates"] := MainGui.AddButton("x654 y272 w190 h34", "")
-    Ctrl["BtnUpdates"].OnEvent("Click", (*) => Run("https://github.com/aanderdc/dmc-kbm-mod/releases/latest"))
+    Ctrl["BtnUpdates"].OnEvent("Click", (*) => Run("https://github.com/aanderdc/SlashKBM/releases/latest"))
 
     MainGui.SetFont("s8.5 Norm cA4AABC", "Consolas")
     Ctrl["EdtProfileList"] := MainGui.AddEdit("x28 y324 w816 h290 ReadOnly Multi VScroll")
@@ -1908,8 +1908,8 @@ RefreshAllUi() {
     Ctrl["EdtProfileList"].Value := summary
 
     Ctrl["LblFooter"].Text := T(
-        "Minimize to System Tray  |  Profiles: profiles/*.ini  |  github.com/aanderdc/dmc-kbm-mod",
-        "Minimiza a la Bandeja del Sistema  |  Perfiles: profiles/*.ini  |  github.com/aanderdc/dmc-kbm-mod"
+        "Minimize to System Tray  |  Profiles: profiles/*.ini  |  github.com/aanderdc/SlashKBM",
+        "Minimiza a la Bandeja del Sistema  |  Perfiles: profiles/*.ini  |  github.com/aanderdc/SlashKBM"
     )
     RefreshStatusOnly()
 }

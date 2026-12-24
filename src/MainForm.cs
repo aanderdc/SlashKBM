@@ -216,15 +216,6 @@ namespace DmcKbmMod
             Resize += (s, e) =>
             {
                 UpdateTestCanvasBounds();
-                if (WindowState == FormWindowState.Minimized)
-                {
-                    Hide();
-                    _trayIcon.ShowBalloonTip(
-                        1500,
-                        "SlashKBM",
-                        Localization.T("Running in background (system tray).", "Ejecutándose en segundo plano (bandeja del sistema)."),
-                        ToolTipIcon.Info);
-                }
             };
             Move += (s, e) => UpdateTestCanvasBounds();
         }
@@ -1610,7 +1601,7 @@ namespace DmcKbmMod
                 try
                 {
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
-                    var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/aanderdc/dmc-kbm-mod/releases/latest");
+                    var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/aanderdc/SlashKBM/releases/latest");
                     req.UserAgent = "SlashKBM/" + ModConfig.CurrentVersion;
                     req.Timeout = 7000;
                     string json;
@@ -1640,7 +1631,7 @@ namespace DmcKbmMod
                                 "SlashKBM", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                             if (ans == DialogResult.Yes)
                             {
-                                try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/aanderdc/dmc-kbm-mod/releases/latest", UseShellExecute = true }); } catch { }
+                                try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/aanderdc/SlashKBM/releases/latest", UseShellExecute = true }); } catch { }
                             }
                         }
                         else

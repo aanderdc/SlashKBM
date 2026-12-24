@@ -133,5 +133,5 @@ Dentro de `[Character.Nombre]` puedes añadir cualquiera de estas líneas:
 
 ## 📤 Cómo compartir tu plantilla con otros jugadores
 Si creas un `.ini` para un Hack & Slash antiguo y funciona bien:
-1. Envía solo ese archivo `.ini` (pesa menos de 3 KB) a un amigo o súbelo a [GitHub](https://github.com/aanderdc/dmc-kbm-mod).
+1. Envía solo ese archivo `.ini` (pesa menos de 3 KB) a un amigo o súbelo a [GitHub](https://github.com/aanderdc/SlashKBM).
 2. La otra persona solo tiene que pulsar **`Importar .ini`** dentro de SlashKBM y jugar al instante.
