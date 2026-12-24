@@ -58,16 +58,28 @@ namespace DmcKbmMod
 
                 var cfg = ModConfig.LoadOrCreate(tempIni);
                 if (!File.Exists(tempIni)) throw new Exception("Config INI was not created.");
-                if (cfg.Games.Count != 5) throw new Exception("Expected 5 game profiles (DMC4, DMC3, DMC1, DMC2, DmC).");
+                if (cfg.Games.Count != 6) throw new Exception("Expected 6 game profiles (DMC4, DMC3, DMC3_2006, DMC1, DMC2, DmC).");
 
-                // Verify switch between DMC5 and Classic presets
+                // Verify switch between DMC5 and Classic presets + Character profile + custom hotkeys + Toggle Hold persistence
                 cfg.ActivePreset = PresetType.ClassicStyle;
+                cfg.ActiveCharacter = CharacterType.Nero;
+                cfg.ToggleLockOn = true;
+                cfg.ProportionalCamera = true;
+                cfg.HotkeyToggleMod = InputCode.F9;
                 cfg.MouseSensitivityX = 1.75;
                 cfg.Save(tempIni);
 
                 var reloaded = ModConfig.LoadOrCreate(tempIni);
                 if (reloaded.ActivePreset != PresetType.ClassicStyle)
                     throw new Exception("Preset persistence failed.");
+                if (reloaded.ActiveCharacter != CharacterType.Nero)
+                    throw new Exception("Character persistence failed.");
+                if (!reloaded.ToggleLockOn || !reloaded.GetEffectiveToggleGunHold())
+                    throw new Exception("Toggle Hold / Nero Gun Hold persistence failed.");
+                if (reloaded.HotkeyToggleMod != InputCode.F9)
+                    throw new Exception("Custom global hotkey persistence failed.");
+                if (!reloaded.ProportionalCamera)
+                    throw new Exception("ProportionalCamera persistence failed.");
                 if (Math.Abs(reloaded.MouseSensitivityX - 1.75) > 0.01)
                     throw new Exception("Sensitivity persistence failed.");
 

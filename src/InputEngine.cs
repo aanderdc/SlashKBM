@@ -29,6 +29,10 @@ namespace DmcKbmMod
         public string ActiveProcessName { get; private set; }
         public bool ActiveGameIsElevatedMismatch { get; private set; }
 
+        // Active Toggle Hold indicators
+        public bool IsLockOnToggledHeld { get { lock (_stateLock) return _toggledHeldActions.ContainsKey(GameAction.LockOn); } }
+        public bool IsGunToggledHeld { get { lock (_stateLock) return _toggledHeldActions.ContainsKey(GameAction.Gun); } }
+
         // Camera visualizer state for Live Tester (-1, 0, +1)
         public int CameraDirX { get; private set; }
         public int CameraDirY { get; private set; }
@@ -36,6 +40,7 @@ namespace DmcKbmMod
         public double CameraImpulseY { get; private set; }
 
         public event Action StateChanged;
+        public event Action ConfigAutoSaveRequested;
         public event Action<string, string> ToastRequested;
         public event Action<LiveInputTelemetry> TelemetryLogged;
 
@@ -44,13 +49,11 @@ namespace DmcKbmMod
         private NativeInput.LowLevelHookProc _kbProc;
         private NativeInput.LowLevelHookProc _mouseProc;
 
-        private readonly bool _isAdmin;
         private IntPtr _activeGameHwnd = IntPtr.Zero;
         private NativeInput.RECT _activeClientRect;
         private bool _hasValidClientRect = false;
         private bool _cursorClipped = false;
 
-        // Fast lookup tables rebuilt whenever preset or game changes
         private Dictionary<InputCode, GameAction> _inputToAction = new Dictionary<InputCode, GameAction>();
         private Dictionary<string, GameProfile> _processLookup = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
 
@@ -58,22 +61,31 @@ namespace DmcKbmMod
         private readonly Dictionary<InputCode, InputCode> _activeSourceToTarget = new Dictionary<InputCode, InputCode>();
         private readonly Dictionary<InputCode, int> _heldTargetRefCount = new Dictionary<InputCode, int>();
 
+        // Toggle Hold tracking (Lock-On / Gun Charge Shot) + physical debounce (ignores OS key repeat)
+        private readonly Dictionary<GameAction, InputCode> _toggledHeldActions = new Dictionary<GameAction, InputCode>();
+        private readonly HashSet<InputCode> _physicallyDownToggleSources = new HashSet<InputCode>();
+
         // Timed pulse releases (e.g. MouseWheelUp / MouseWheelDown)
         private readonly Dictionary<InputCode, long> _pulseReleaseAtMs = new Dictionary<InputCode, long>();
 
-        // Camera state
+        // Camera state (supports both Continuous and Proportional variable-speed modes)
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private long _camHoldUntilX = 0;
         private long _camHoldUntilY = 0;
         private InputCode _camHeldX = InputCode.None;
         private InputCode _camHeldY = InputCode.None;
+        private InputCode _camWantedX = InputCode.None;
+        private InputCode _camWantedY = InputCode.None;
+        private double _camDutyX = 1.0;
+        private double _camDutyY = 1.0;
 
         // Bind capture mode
         private volatile bool _isCapturingBind = false;
         private bool _captureAllowMouse = true;
+        private bool _captureAllowReservedHotkeys = false;
         private Action<InputCode, bool> _captureCallback;
 
-        // Track hotkey debounce (prevent auto-repeat firing F1/F2/F3 rapidly)
+        // Track hotkey debounce (prevent auto-repeat firing global hotkeys rapidly)
         private readonly HashSet<InputCode> _heldHotkeys = new HashSet<InputCode>();
 
         private readonly object _stateLock = new object();
@@ -82,9 +94,19 @@ namespace DmcKbmMod
         {
             Config = config;
             ModEnabled = config.StartEnabled;
-            _isAdmin = NativeInput.IsCurrentProcessAdmin();
             TestModeProfile = config.Games.Count > 0 ? config.Games[0] : null;
             RebuildLookupTables();
+        }
+
+        public void ReplaceConfig(ModConfig newConfig)
+        {
+            ReleaseAllHeldKeys();
+            UnclipCursorIfNeeded();
+            Config = newConfig;
+            ModEnabled = newConfig.StartEnabled;
+            TestModeProfile = newConfig.Games.Count > 0 ? newConfig.Games[0] : null;
+            RebuildLookupTables();
+            RaiseStateChanged();
         }
 
         public void InstallHooks()
@@ -130,12 +152,21 @@ namespace DmcKbmMod
 
                 var map = new Dictionary<InputCode, GameAction>();
                 var preset = Config.GetPresetBindings(Config.ActivePreset);
+                bool swapGunMelee = Config.GetEffectiveSwapGunMelee();
+
                 foreach (var kv in preset)
                 {
+                    GameAction effectiveAction = kv.Key;
+                    if (swapGunMelee)
+                    {
+                        if (kv.Key == GameAction.Melee) effectiveAction = GameAction.Gun;
+                        else if (kv.Key == GameAction.Gun) effectiveAction = GameAction.Melee;
+                    }
+
                     if (kv.Value.Primary != InputCode.None && !map.ContainsKey(kv.Value.Primary))
-                        map[kv.Value.Primary] = kv.Key;
+                        map[kv.Value.Primary] = effectiveAction;
                     if (kv.Value.Secondary != InputCode.None && !map.ContainsKey(kv.Value.Secondary))
-                        map[kv.Value.Secondary] = kv.Key;
+                        map[kv.Value.Secondary] = effectiveAction;
                 }
                 _inputToAction = map;
 
@@ -168,7 +199,7 @@ namespace DmcKbmMod
                         ? Localization.T("DMC KBM MOD: ENABLED", "DMC KBM MOD: ACTIVADO")
                         : Localization.T("DMC KBM MOD: PAUSED", "DMC KBM MOD: PAUSADO"),
                     ModEnabled
-                        ? GetPresetDisplayName(Config.ActivePreset)
+                        ? GetPresetDisplayName(Config.ActivePreset) + " · " + Localization.CharacterName(Config.ActiveCharacter)
                         : Localization.T("Press ", "Pulsa ") + ModConfig.GetInputLabel(Config.HotkeyToggleMod) + Localization.T(" to resume", " para reactivar")
                 );
             }
@@ -180,6 +211,7 @@ namespace DmcKbmMod
             if (Config.ActivePreset == preset) return;
             Config.ActivePreset = preset;
             RebuildLookupTables();
+            RaiseAutoSave();
             if (showToast && Config.ShowOverlayToast)
             {
                 string detail = preset == PresetType.Dmc5Style
@@ -198,6 +230,28 @@ namespace DmcKbmMod
             SetPreset(next, showToast);
         }
 
+        public void SetCharacter(CharacterType ch, bool showToast = false)
+        {
+            if (Config.ActiveCharacter == ch) return;
+            Config.ActiveCharacter = ch;
+            RebuildLookupTables();
+            RaiseAutoSave();
+            if (showToast && Config.ShowOverlayToast)
+            {
+                RaiseToast(
+                    Localization.T("CHARACTER: ", "PERSONAJE: ") + Localization.CharacterName(ch),
+                    Localization.CharacterHint(ch)
+                );
+            }
+            RaiseStateChanged();
+        }
+
+        public void CycleCharacter(bool showToast = true)
+        {
+            int nextIdx = ((int)Config.ActiveCharacter + 1) % ModConfig.AllCharacters.Length;
+            SetCharacter(ModConfig.AllCharacters[nextIdx], showToast);
+        }
+
         public void ToggleMouseCamera(bool showToast = true)
         {
             Config.MouseCameraMasterEnabled = !Config.MouseCameraMasterEnabled;
@@ -206,6 +260,7 @@ namespace DmcKbmMod
                 ReleaseCameraKeys();
                 UnclipCursorIfNeeded();
             }
+            RaiseAutoSave();
             if (showToast && Config.ShowOverlayToast)
             {
                 RaiseToast(
@@ -213,7 +268,7 @@ namespace DmcKbmMod
                         ? Localization.T("MOUSE CAMERA: ON", "CAMARA RATON: ON")
                         : Localization.T("MOUSE CAMERA: OFF", "CAMARA RATON: OFF"),
                     Config.MouseCameraMasterEnabled
-                        ? Localization.T("Mouse movement -> Camera", "Movimiento de raton -> Camara")
+                        ? (Config.ProportionalCamera ? Localization.T("Proportional variable-speed camera", "Camara proporcional velocidad variable") : Localization.T("Smooth continuous mouse camera", "Camara continua por raton"))
                         : Localization.T("Mouse buttons still active", "Solo botones del raton activos")
                 );
             }
@@ -225,11 +280,12 @@ namespace DmcKbmMod
             return Localization.PresetName(preset);
         }
 
-        public void StartBindCapture(bool allowMouse, Action<InputCode, bool> callback)
+        public void StartBindCapture(bool allowMouse, Action<InputCode, bool> callback, bool allowReservedHotkeys = false)
         {
             ReleaseAllHeldKeys();
             UnclipCursorIfNeeded();
             _captureAllowMouse = allowMouse;
+            _captureAllowReservedHotkeys = allowReservedHotkeys;
             _captureCallback = callback;
             _isCapturingBind = true;
         }
@@ -240,7 +296,6 @@ namespace DmcKbmMod
             _captureCallback = null;
         }
 
-        // Called from UI timer every ~150ms (NEVER inside the hook callback!)
         public void PollForegroundWindow()
         {
             IntPtr hwnd = NativeInput.GetForegroundWindow();
@@ -252,7 +307,6 @@ namespace DmcKbmMod
 
             if (TestModeActive && AppWindowHandle != IntPtr.Zero && hwnd == AppWindowHandle)
             {
-                // Keep TestMode responsive without triggering real game detection
                 if (ActiveGame != null)
                 {
                     SetActiveGame(null, null, IntPtr.Zero, false);
@@ -277,20 +331,13 @@ namespace DmcKbmMod
                     procName = p.ProcessName;
                 }
             }
-            catch
-            {
-                // Process exited or access denied
-            }
+            catch { }
 
             GameProfile matched = null;
             if (!string.IsNullOrEmpty(procName))
             {
                 _processLookup.TryGetValue(procName, out matched);
             }
-
-            bool elevMismatch = false;
-            // Avoid OpenProcess/OpenProcessToken cross-process inspection (reduces AV false positives).
-            // Users running games elevated can use the always-available "Run as Admin" button in the UI.
 
             if (matched != null)
             {
@@ -303,7 +350,7 @@ namespace DmcKbmMod
                 _hasValidClientRect = false;
             }
 
-            SetActiveGame(matched, procName, matched != null ? hwnd : IntPtr.Zero, elevMismatch);
+            SetActiveGame(matched, procName, matched != null ? hwnd : IntPtr.Zero, false);
             UpdateCursorClip();
         }
 
@@ -341,7 +388,6 @@ namespace DmcKbmMod
             if (shouldClip)
             {
                 NativeInput.RECT clip = _activeClientRect;
-                // Inset by 4px so cursor never hits window resize border
                 if (clip.Width > 40 && clip.Height > 40)
                 {
                     clip.Left += 4;
@@ -379,7 +425,6 @@ namespace DmcKbmMod
         {
             if (ActiveGame != null && ModEnabled && !_isCapturingBind)
             {
-                // Instant foreground check prevents stray remaps between 150ms poll ticks on Alt+Tab
                 if (_activeGameHwnd == IntPtr.Zero || NativeInput.GetForegroundWindow() == _activeGameHwnd)
                 {
                     isSimulated = false;
@@ -395,7 +440,6 @@ namespace DmcKbmMod
             return null;
         }
 
-        // Called on WM_INPUT (Raw Mouse) from MainForm
         public void OnRawMouseDelta(int dx, int dy)
         {
             bool isSimulated;
@@ -420,6 +464,8 @@ namespace DmcKbmMod
                     InputCode target = GetGameTargetInput(prof, actX);
                     int holdMs = Config.CameraReleaseDelayMs + Math.Min(25, (int)(Math.Abs(effX) * 0.5));
                     _camHoldUntilX = now + holdMs;
+                    _camWantedX = target;
+                    _camDutyX = Config.ProportionalCamera ? Math.Max(0.28, Math.Min(1.0, Math.Abs(effX) / 14.0)) : 1.0;
                     CameraDirX = effX > 0 ? 1 : -1;
                     CameraImpulseX = Math.Max(-1.0, Math.Min(1.0, effX / 25.0));
 
@@ -438,6 +484,8 @@ namespace DmcKbmMod
                     InputCode target = GetGameTargetInput(prof, actY);
                     int holdMs = Config.CameraReleaseDelayMs + Math.Min(25, (int)(Math.Abs(effY) * 0.5));
                     _camHoldUntilY = now + holdMs;
+                    _camWantedY = target;
+                    _camDutyY = Config.ProportionalCamera ? Math.Max(0.28, Math.Min(1.0, Math.Abs(effY) / 14.0)) : 1.0;
                     CameraDirY = effY > 0 ? 1 : -1;
                     CameraImpulseY = Math.Max(-1.0, Math.Min(1.0, effY / 25.0));
 
@@ -452,40 +500,69 @@ namespace DmcKbmMod
             }
         }
 
-        // Called every ~12ms from UI timer to release expired camera holds & wheel pulses
         public void UpdateTimers()
         {
             long now = _clock.ElapsedMilliseconds;
             bool isSimulated = IsTestModeEngaged() && ActiveGame == null;
+            double cyclePhase = (now % 36) / 36.0; // 36ms PWM period for Proportional camera mode
 
             lock (_stateLock)
             {
-                if (_camHeldX != InputCode.None && now >= _camHoldUntilX)
+                // X axis camera expiry or proportional modulation
+                if (now >= _camHoldUntilX)
                 {
-                    if (!isSimulated) ReleaseTargetInputLocked(_camHeldX);
-                    _camHeldX = InputCode.None;
+                    if (_camHeldX != InputCode.None)
+                    {
+                        if (!isSimulated) ReleaseTargetInputLocked(_camHeldX);
+                        _camHeldX = InputCode.None;
+                    }
+                    _camWantedX = InputCode.None;
                     CameraDirX = 0;
                     CameraImpulseX = 0;
                 }
-                else if (_camHeldX == InputCode.None && CameraDirX != 0 && now >= _camHoldUntilX)
+                else if (Config.ProportionalCamera && _camWantedX != InputCode.None && !isSimulated)
                 {
-                    CameraDirX = 0;
-                    CameraImpulseX = 0;
+                    bool shouldHold = cyclePhase < _camDutyX;
+                    if (shouldHold && _camHeldX == InputCode.None)
+                    {
+                        _camHeldX = _camWantedX;
+                        PressTargetInputLocked(_camHeldX);
+                    }
+                    else if (!shouldHold && _camHeldX != InputCode.None)
+                    {
+                        ReleaseTargetInputLocked(_camHeldX);
+                        _camHeldX = InputCode.None;
+                    }
                 }
 
-                if (_camHeldY != InputCode.None && now >= _camHoldUntilY)
+                // Y axis camera expiry or proportional modulation
+                if (now >= _camHoldUntilY)
                 {
-                    if (!isSimulated) ReleaseTargetInputLocked(_camHeldY);
-                    _camHeldY = InputCode.None;
+                    if (_camHeldY != InputCode.None)
+                    {
+                        if (!isSimulated) ReleaseTargetInputLocked(_camHeldY);
+                        _camHeldY = InputCode.None;
+                    }
+                    _camWantedY = InputCode.None;
                     CameraDirY = 0;
                     CameraImpulseY = 0;
                 }
-                else if (_camHeldY == InputCode.None && CameraDirY != 0 && now >= _camHoldUntilY)
+                else if (Config.ProportionalCamera && _camWantedY != InputCode.None && !isSimulated)
                 {
-                    CameraDirY = 0;
-                    CameraImpulseY = 0;
+                    bool shouldHold = cyclePhase < _camDutyY;
+                    if (shouldHold && _camHeldY == InputCode.None)
+                    {
+                        _camHeldY = _camWantedY;
+                        PressTargetInputLocked(_camHeldY);
+                    }
+                    else if (!shouldHold && _camHeldY != InputCode.None)
+                    {
+                        ReleaseTargetInputLocked(_camHeldY);
+                        _camHeldY = InputCode.None;
+                    }
                 }
 
+                // Wheel pulse expiry
                 if (_pulseReleaseAtMs.Count > 0)
                 {
                     List<InputCode> expired = null;
@@ -515,7 +592,6 @@ namespace DmcKbmMod
             {
                 var info = (NativeInput.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeInput.KBDLLHOOKSTRUCT));
 
-                // Never re-process our own injected SendInput events
                 if (info.dwExtraInfo == NativeInput.INJECTED_SIGNATURE)
                     return NativeInput.CallNextHookEx(_kbHook, nCode, wParam, lParam);
 
@@ -528,32 +604,31 @@ namespace DmcKbmMod
                     InputCode code = ModConfig.FromVirtualKey(info.vkCode);
                     if (code != InputCode.None)
                     {
-                        // 1) Bind capture mode
                         if (_isCapturingBind)
                         {
                             if (isDown)
                             {
+                                // Protect global hotkeys unless we are specifically capturing a global hotkey
+                                if (!_captureAllowReservedHotkeys && Config.IsReservedGlobalHotkey(code))
+                                    return (IntPtr)1;
+
                                 var cb = _captureCallback;
                                 _isCapturingBind = false;
                                 _captureCallback = null;
                                 if (cb != null)
                                 {
-                                    if (code == InputCode.Escape)
-                                        cb(InputCode.None, true); // cancelled
-                                    else if (code == InputCode.Delete)
-                                        cb(InputCode.None, false); // cleared
-                                    else
-                                        cb(code, false);
+                                    if (code == InputCode.Escape) cb(InputCode.None, true);
+                                    else if (code == InputCode.Delete) cb(InputCode.None, false);
+                                    else cb(code, false);
                                 }
                             }
                             return (IntPtr)1;
                         }
 
-                        // 2) Global hotkeys (active anytime a game or test mode is running, or always for F1/F2/F3 when focused on game)
                         if (TryHandleHotkey(code, isDown))
                             return (IntPtr)1;
 
-                        // 3) Never block critical Windows shortcuts (Alt+Tab, Alt+F4, Alt+Esc)
+                        // Never block Alt+Tab / Alt+F4 / Alt+Esc
                         if ((code == InputCode.Tab || code == InputCode.F4 || code == InputCode.Escape) && NativeInput.IsAltPhysicallyHeld())
                         {
                             ReleaseAllHeldKeys();
@@ -561,7 +636,13 @@ namespace DmcKbmMod
                             return NativeInput.CallNextHookEx(_kbHook, nCode, wParam, lParam);
                         }
 
-                        // 4) Action remapping
+                        // Optional Auto-Pause on Escape when in a real game
+                        if (isDown && code == InputCode.Escape && Config.AutoPauseOnEsc && ActiveGame != null && !TestModeActive)
+                        {
+                            SetModEnabled(!ModEnabled, true);
+                            return NativeInput.CallNextHookEx(_kbHook, nCode, wParam, lParam);
+                        }
+
                         bool isSimulated;
                         GameProfile prof = GetEffectiveProfile(out isSimulated);
                         if (prof != null)
@@ -634,8 +715,6 @@ namespace DmcKbmMod
                     GameProfile prof = GetEffectiveProfile(out isSimulated);
                     if (prof != null)
                     {
-                        // In Test Mode, only intercept mouse inputs when pointer is inside the Test Canvas
-                        // so UI buttons (Preset switch, Stop Test Mode, tabs) remain clickable!
                         if (isSimulated && !IsPointInsideRect(info.pt, TestCanvasScreenRect))
                         {
                             return NativeInput.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
@@ -659,30 +738,38 @@ namespace DmcKbmMod
 
         private bool TryHandleHotkey(InputCode code, bool isDown)
         {
-            // Only trigger global hotkeys while a supported DMC game or our app is foreground
             IntPtr fg = NativeInput.GetForegroundWindow();
             bool relevantWindow = ActiveGame != null || (AppWindowHandle != IntPtr.Zero && fg == AppWindowHandle);
             if (!relevantWindow) return false;
 
-            bool isToggle = code == Config.HotkeyToggleMod;
-            bool isSwitch = code == Config.HotkeySwitchPreset;
-            bool isCam = code == Config.HotkeyToggleCamera;
-            if (!isToggle && !isSwitch && !isCam) return false;
+            bool isToggle = code != InputCode.None && code == Config.HotkeyToggleMod;
+            bool isSwitch = code != InputCode.None && code == Config.HotkeySwitchPreset;
+            bool isCam = code != InputCode.None && code == Config.HotkeyToggleCamera;
+            bool isChar = code != InputCode.None && code == Config.HotkeyCycleCharacter;
+            if (!isToggle && !isSwitch && !isCam && !isChar) return false;
 
             if (isDown)
             {
-                if (_heldHotkeys.Contains(code)) return true; // ignore key repeat
+                if (_heldHotkeys.Contains(code)) return true;
                 _heldHotkeys.Add(code);
 
                 if (isToggle) SetModEnabled(!ModEnabled, true);
                 else if (isSwitch) TogglePreset(true);
                 else if (isCam) ToggleMouseCamera(true);
+                else if (isChar) CycleCharacter(true);
             }
             else
             {
                 _heldHotkeys.Remove(code);
             }
             return true;
+        }
+
+        private bool IsActionToggleHoldEnabled(GameAction action)
+        {
+            if (action == GameAction.LockOn) return Config.GetEffectiveToggleLockOn();
+            if (action == GameAction.Gun) return Config.GetEffectiveToggleGunHold();
+            return false;
         }
 
         private bool HandleRemappedInput(GameProfile prof, InputCode source, bool isDown, bool isSimulated)
@@ -699,8 +786,39 @@ namespace DmcKbmMod
                 if (target == InputCode.None)
                     return false;
 
-                // Optimization: if the physical input equals the exact target input in-game
-                // (e.g., Q -> Q, Space -> Space, LMB -> LMB in DmC), let it pass natively untouched.
+                // Toggle Hold Mode (Lock-On / Gun Charge Shot)
+                if (IsActionToggleHoldEnabled(action))
+                {
+                    if (isDown)
+                    {
+                        if (_physicallyDownToggleSources.Contains(source))
+                            return true; // Ignore OS key auto-repeat while physically held
+                        _physicallyDownToggleSources.Add(source);
+
+                        InputCode currentlyHeldTarget;
+                        if (_toggledHeldActions.TryGetValue(action, out currentlyHeldTarget))
+                        {
+                            // Toggle OFF
+                            _toggledHeldActions.Remove(action);
+                            if (!isSimulated) ReleaseTargetInputLocked(currentlyHeldTarget);
+                            if (isSimulated) EmitTelemetry(ModConfig.GetInputLabel(source) + " [TOGGLE OFF]", action, currentlyHeldTarget, false);
+                        }
+                        else
+                        {
+                            // Toggle ON
+                            _toggledHeldActions[action] = target;
+                            if (!isSimulated) PressTargetInputLocked(target);
+                            if (isSimulated) EmitTelemetry(ModConfig.GetInputLabel(source) + " [TOGGLE ON]", action, target, true);
+                        }
+                    }
+                    else
+                    {
+                        _physicallyDownToggleSources.Remove(source);
+                    }
+                    return true;
+                }
+
+                // Optimization: direct passthrough when physical input == game target input (e.g. Q->Q, LMB->LMB in DmC)
                 if (!isSimulated && source == target)
                 {
                     return false;
@@ -726,7 +844,6 @@ namespace DmcKbmMod
                     }
                     else
                     {
-                        // Key-up for something pressed before activation: still swallow mouse up to avoid stray clicks
                         if (ModConfig.IsMouseCode(source)) return true;
                         return false;
                     }
@@ -813,6 +930,8 @@ namespace DmcKbmMod
                     ReleaseTargetInputLocked(_camHeldY);
                     _camHeldY = InputCode.None;
                 }
+                _camWantedX = InputCode.None;
+                _camWantedY = InputCode.None;
                 CameraDirX = 0;
                 CameraDirY = 0;
                 CameraImpulseX = 0;
@@ -836,9 +955,13 @@ namespace DmcKbmMod
             }
             _heldTargetRefCount.Clear();
             _activeSourceToTarget.Clear();
+            _toggledHeldActions.Clear();
+            _physicallyDownToggleSources.Clear();
             _pulseReleaseAtMs.Clear();
             _camHeldX = InputCode.None;
             _camHeldY = InputCode.None;
+            _camWantedX = InputCode.None;
+            _camWantedY = InputCode.None;
             CameraDirX = 0;
             CameraDirY = 0;
             CameraImpulseX = 0;
@@ -881,6 +1004,12 @@ namespace DmcKbmMod
         private void RaiseStateChanged()
         {
             var handler = StateChanged;
+            if (handler != null) handler();
+        }
+
+        private void RaiseAutoSave()
+        {
+            var handler = ConfigAutoSaveRequested;
             if (handler != null) handler();
         }
 

@@ -84,8 +84,8 @@ namespace DmcKbmMod
                 case InputCode.MouseLeft: return T("Left Click (LMB)", "Clic Izq (LMB)");
                 case InputCode.MouseRight: return T("Right Click (RMB)", "Clic Der (RMB)");
                 case InputCode.MouseMiddle: return T("Middle Click (MMB)", "Clic Medio (MMB)");
-                case InputCode.MouseX1: return T("Mouse Side 4 (Back)", "Ratón Lateral 4 (Atrás)");
-                case InputCode.MouseX2: return T("Mouse Side 5 (Forward)", "Ratón Lateral 5 (Adelante)");
+                case InputCode.MouseX1: return T("Mouse Side 4 (Back)", "Ratón Lat. 4 (Atrás)");
+                case InputCode.MouseX2: return T("Mouse Side 5 (Forward)", "Ratón Lat. 5 (Adelante)");
                 case InputCode.MouseWheelUp: return T("Wheel Up", "Rueda Arriba");
                 case InputCode.MouseWheelDown: return T("Wheel Down", "Rueda Abajo");
                 case InputCode.Space: return T("Space", "Espacio");
@@ -118,6 +118,34 @@ namespace DmcKbmMod
             return preset == PresetType.Dmc5Style
                 ? T("DMC5 Style", "Estilo DMC5")
                 : T("Classic Style", "Estilo Clásico");
+        }
+
+        public static string CharacterName(CharacterType ch)
+        {
+            switch (ch)
+            {
+                case CharacterType.Default: return T("General (All)", "General (Todos)");
+                case CharacterType.Nero: return "Nero";
+                case CharacterType.Dante: return "Dante";
+                case CharacterType.Vergil: return "Vergil";
+                case CharacterType.Lady: return "Lady";
+                case CharacterType.Trish: return "Trish";
+                default: return ch.ToString();
+            }
+        }
+
+        public static string CharacterHint(CharacterType ch)
+        {
+            switch (ch)
+            {
+                case CharacterType.Default: return T("Uses global Toggle Hold settings", "Usa los ajustes globales");
+                case CharacterType.Nero: return T("Ideal for Blue Rose Charge Shot (Toggle Gun Hold ON)", "Ideal para Charge Shot de Blue Rose (Pistola Toggle ON)");
+                case CharacterType.Dante: return T("Fast Style & Weapon switching (1-4 Styles native)", "Cambio rápido de Estilos y Armas (1-4 nativos)");
+                case CharacterType.Vergil: return T("Ideal for Summoned Swords + Trick (Toggle Gun Hold ON)", "Ideal para Espadas Invocadas + Trick (Pistola Toggle ON)");
+                case CharacterType.Lady: return T("Firearm-focused (LMB Shoot / RMB Grapple-Melee option)", "Enfocada en armas de fuego (LMB Disparo / RMB Melee)");
+                case CharacterType.Trish: return T("Round Trip & Bare Knuckle ready", "Lista para Round Trip y Bare Knuckle");
+                default: return "";
+            }
         }
     }
 }

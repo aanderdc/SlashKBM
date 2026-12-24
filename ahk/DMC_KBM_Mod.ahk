@@ -7,24 +7,37 @@ ProcessSetPriority("AboveNormal")
 A_MaxHotkeysPerInterval := 400
 
 ; ============================================================================
-; DMC KBM Mod (AutoHotkey v2 Edition — v1.2.0)
-; Hardened: Live Key/Mouse Rebinding + Conflict Dedup + Alt+Tab Safety +
-; Safe INI Parsing + Instant Focus Guard + Mouse Camera + DMC5/Classic Switch
-; Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), and DmC (2013)
+; DMC KBM Mod (AutoHotkey v2 Edition — v1.3.0)
+; Features:
+; - Live Key/Mouse Rebinding + Auto Conflict Deduplication
+; - Character Profiles (General / Nero / Dante / Vergil / Lady / Trish) + F4 Cycle
+; - Toggle Hold Mode (Toggle Lock-On & Auto-Charge Gun / Summoned Swords)
+; - Configurable Global Hotkeys (avoids conflicts with dmc4_hook / DDMK / Crimson)
+; - Proportional Variable-Speed & Continuous Mouse Camera (WM_INPUT)
+; - Optional Auto-Pause on Escape + Export/Import INI + Native Alt+Tab Safety
+; - Supports: DMC4 / DMC4SE, DMC HD Collection (DMC1/2/3), DMC3 (2006), & DmC
 ; 100% plain-text, open source: https://github.com/aanderdc/dmc-kbm-mod
-; Compatible with dinput8.dll mods (DDMK, DMC3 Crimson, dmc4_hook, LauncherFix)
 ; ============================================================================
 
+global AppVersion := "1.3.0"
 global ConfigPath := A_ScriptDir "\dmc_kbm_ahk.ini"
 
-; --- General & Camera Configuration ---
 global Cfg := Map(
     "Language", "auto",
-    "Preset", "DMC5",            ; "DMC5" or "Classic"
+    "Preset", "DMC5",
+    "Character", "Default",
     "Enabled", 1,
     "MouseCameraMaster", 1,
+    "ProportionalCamera", 0,
     "LockCursor", 1,
     "ShowToast", 1,
+    "ToggleLockOn", 0,
+    "ToggleGunHold", 0,
+    "AutoPauseOnEsc", 0,
+    "HkToggleMod", "F1",
+    "HkSwitchPreset", "F2",
+    "HkToggleCamera", "F3",
+    "HkCycleChar", "F4",
     "SensX", 1.0,
     "SensY", 0.85,
     "Deadzone", 2,
@@ -40,7 +53,9 @@ global Cfg := Map(
     "CamDmC", 0
 )
 
-; --- Ordered Action Lists ---
+global CharacterList := ["Default", "Nero", "Dante", "Vergil", "Lady", "Trish"]
+global CharProfiles := Map()
+
 global PlayerActions := [
     "Melee", "Style", "Gun", "Jump", "LockOn",
     "DT", "ChangeGun", "ChangeSword", "CamReset", "ChangeTarget", "Taunt"
@@ -52,10 +67,7 @@ global AllGameKeyActions := [
     "CamUp", "CamDown", "CamLeft", "CamRight"
 ]
 
-; --- Editable Presets: Map[action] -> [PrimaryKey, SecondaryKey] ---
 global Presets := Map("DMC5", Map(), "Classic", Map())
-
-; --- Editable Per-Game Target Keys ---
 global GameTargets := Map()
 
 ; --- Runtime State ---
@@ -64,6 +76,7 @@ global ActiveGameId := ""
 global ActiveHwnd := 0
 global CursorClipped := false
 global IsCapturing := false
+global CaptureAllowReserved := false
 global CaptureResult := ""
 global CaptureCancelled := false
 global CaptureDone := false
@@ -72,26 +85,33 @@ global CaptureHook := 0
 global SelectedGameProfile := "DMC4"
 
 global RegisteredHotkeys := []
+global RegisteredGlobalHotkeys := []
 global SourceToTarget := Map()
 global TargetRefCount := Map()
+global ToggledHeldActions := Map()
+global PhysDownToggleSources := Map()
 global PulseExpiry := Map()
+
 global CamHeldX := ""
 global CamHeldY := ""
+global CamWantedX := ""
+global CamWantedY := ""
+global CamDutyX := 1.0
+global CamDutyY := 1.0
 global CamHoldUntilX := 0
 global CamHoldUntilY := 0
 
-; --- Supported Game Processes (dmcLauncher.exe intentionally excluded) ---
 global ProcessToGame := Map(
     "devilmaycry4specialedition.exe", "DMC4",
     "devilmaycry4_dx9.exe", "DMC4",
     "devilmaycry4_dx10.exe", "DMC4",
     "dmc3.exe", "DMC3",
+    "dmc3se.exe", "DMC3",
     "dmc1.exe", "DMC1",
     "dmc2.exe", "DMC2",
     "dmc-devilmaycry.exe", "DmC"
 )
 
-; --- UI Globals ---
 global MainGui := 0
 global ToastGui := 0
 global Ctrl := Map()
@@ -105,24 +125,38 @@ global GameKeyLbls := Map()
 ; ============================================================================
 ResetPresetToDefault("DMC5")
 ResetPresetToDefault("Classic")
+ResetCharactersToDefault()
 ResetAllGameTargetsToDefault()
-LoadConfig()
+LoadConfig(ConfigPath)
 ResolveLanguage()
 BuildMainGui()
 BuildTrayMenu()
 RegisterRawMouse(MainGui.Hwnd)
+RebuildGlobalHotkeys()
 RebuildDynamicHotkeys()
 OnMessage(0x00FF, OnRawInputMessage)
 OnExit(CleanupOnExit)
 SetTimer(PollActiveWindow, 80)
-SetTimer(UpdateTimers, 15)
+SetTimer(UpdateTimers, 12)
 RefreshUi()
-MainGui.Show("w820 h620")
+MainGui.Show("w860 h650")
 return
 
 ; ============================================================================
-; Default Presets & Game Target Profiles
+; Defaults
 ; ============================================================================
+ResetCharactersToDefault() {
+    global CharProfiles
+    CharProfiles := Map(
+        "Default", Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 0),
+        "Nero",    Map("OvrLock", 0, "LockVal", 0, "OvrGun", 1, "GunVal", 1, "SwapLmb", 0),
+        "Dante",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 1, "GunVal", 0, "SwapLmb", 0),
+        "Vergil",  Map("OvrLock", 0, "LockVal", 0, "OvrGun", 1, "GunVal", 1, "SwapLmb", 0),
+        "Lady",    Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 1),
+        "Trish",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 0)
+    )
+}
+
 ResetPresetToDefault(presetName) {
     global Presets
     if (presetName = "DMC5") {
@@ -210,6 +244,22 @@ T(enText, esText) {
     return (CurLang = "es") ? esText : enText
 }
 
+GetCharLabel(ch) {
+    return (ch = "Default") ? T("General (All)", "General (Todos)") : ch
+}
+
+GetCharHint(ch) {
+    switch ch {
+        case "Default": return T("Uses global Toggle Hold settings", "Usa los ajustes globales")
+        case "Nero":    return T("Blue Rose Charge Shot (Toggle Gun Hold ON)", "Charge Shot de Blue Rose (Pistola Toggle ON)")
+        case "Dante":   return T("Fast Style & Weapon switching (1-4 native)", "Cambio rápido de Estilos y Armas (1-4 nativos)")
+        case "Vergil":  return T("Summoned Swords + Trick (Toggle Gun Hold ON)", "Espadas Invocadas + Trick (Pistola Toggle ON)")
+        case "Lady":    return T("Firearm-focused (LMB Shoot / Side4 Melee)", "Enfocada en disparos (LMB Pistola / Lat4 Melee)")
+        case "Trish":   return T("Round Trip & Bare Knuckle ready", "Lista para Round Trip y Bare Knuckle")
+        default:        return ""
+    }
+}
+
 GetActionLabel(act) {
     switch act {
         case "Melee":        return T("Sword / Melee Attack", "Espada / Ataque Melee")
@@ -258,7 +308,7 @@ GetKeyDisplayLabel(k) {
 }
 
 ; ============================================================================
-; Safe INI Parsing Helpers (prevents crashes on manual edits or locale commas)
+; Safe INI Parsing Helpers
 ; ============================================================================
 SafeInt(rawVal, fallback, minVal := -999999, maxVal := 999999) {
     s := StrLower(Trim(String(rawVal)))
@@ -267,8 +317,7 @@ SafeInt(rawVal, fallback, minVal := -999999, maxVal := 999999) {
     if (s = "false" || s = "no" || s = "off")
         return ClampNum(0, minVal, maxVal)
     try {
-        n := Integer(s)
-        return ClampNum(n, minVal, maxVal)
+        return ClampNum(Integer(s), minVal, maxVal)
     } catch {
         return fallback
     }
@@ -277,8 +326,7 @@ SafeInt(rawVal, fallback, minVal := -999999, maxVal := 999999) {
 SafeFloat(rawVal, fallback, minVal := 0.1, maxVal := 5.0) {
     s := StrReplace(Trim(String(rawVal)), ",", ".")
     try {
-        f := Float(s)
-        return ClampNum(f, minVal, maxVal)
+        return ClampNum(Float(s), minVal, maxVal)
     } catch {
         return fallback
     }
@@ -293,44 +341,54 @@ ClampNum(v, lo, hi) {
 }
 
 ; ============================================================================
-; Configuration Load / Save (dmc_kbm_ahk.ini)
+; Configuration Load / Save
 ; ============================================================================
-LoadConfig() {
-    global Cfg, ConfigPath, Presets, PlayerActions, GameTargets, AllGameKeyActions
-    if !FileExist(ConfigPath) {
-        SaveConfig()
+LoadConfig(path) {
+    global Cfg, Presets, PlayerActions, GameTargets, AllGameKeyActions, CharacterList, CharProfiles
+    if !FileExist(path) {
+        SaveConfig(path)
         return
     }
-    Cfg["Language"] := Trim(IniRead(ConfigPath, "General", "Language", Cfg["Language"]))
-    presetVal := Trim(IniRead(ConfigPath, "General", "Preset", Cfg["Preset"]))
+    Cfg["Language"] := Trim(IniRead(path, "General", "Language", Cfg["Language"]))
+    presetVal := Trim(IniRead(path, "General", "Preset", Cfg["Preset"]))
     Cfg["Preset"] := (presetVal = "Classic") ? "Classic" : "DMC5"
-    Cfg["Enabled"] := SafeInt(IniRead(ConfigPath, "General", "Enabled", Cfg["Enabled"]), Cfg["Enabled"], 0, 1)
-    Cfg["MouseCameraMaster"] := SafeInt(IniRead(ConfigPath, "General", "MouseCameraMaster", Cfg["MouseCameraMaster"]), Cfg["MouseCameraMaster"], 0, 1)
-    Cfg["LockCursor"] := SafeInt(IniRead(ConfigPath, "General", "LockCursor", Cfg["LockCursor"]), Cfg["LockCursor"], 0, 1)
-    Cfg["ShowToast"] := SafeInt(IniRead(ConfigPath, "General", "ShowToast", Cfg["ShowToast"]), Cfg["ShowToast"], 0, 1)
+    chVal := Trim(IniRead(path, "General", "Character", Cfg["Character"]))
+    Cfg["Character"] := CharProfiles.Has(chVal) ? chVal : "Default"
 
-    Cfg["SensX"] := SafeFloat(IniRead(ConfigPath, "Camera", "SensX", Cfg["SensX"]), Cfg["SensX"], 0.1, 4.0)
-    Cfg["SensY"] := SafeFloat(IniRead(ConfigPath, "Camera", "SensY", Cfg["SensY"]), Cfg["SensY"], 0.1, 4.0)
-    Cfg["Deadzone"] := SafeInt(IniRead(ConfigPath, "Camera", "Deadzone", Cfg["Deadzone"]), Cfg["Deadzone"], 0, 20)
-    Cfg["ReleaseDelayMs"] := SafeInt(IniRead(ConfigPath, "Camera", "ReleaseDelayMs", Cfg["ReleaseDelayMs"]), Cfg["ReleaseDelayMs"], 20, 150)
-    Cfg["WheelPulseMs"] := SafeInt(IniRead(ConfigPath, "Camera", "WheelPulseMs", Cfg["WheelPulseMs"]), Cfg["WheelPulseMs"], 25, 120)
-    Cfg["InvertX"] := SafeInt(IniRead(ConfigPath, "Camera", "InvertX", Cfg["InvertX"]), Cfg["InvertX"], 0, 1)
-    Cfg["InvertY"] := SafeInt(IniRead(ConfigPath, "Camera", "InvertY", Cfg["InvertY"]), Cfg["InvertY"], 0, 1)
+    Cfg["Enabled"] := SafeInt(IniRead(path, "General", "Enabled", Cfg["Enabled"]), Cfg["Enabled"], 0, 1)
+    Cfg["MouseCameraMaster"] := SafeInt(IniRead(path, "General", "MouseCameraMaster", Cfg["MouseCameraMaster"]), Cfg["MouseCameraMaster"], 0, 1)
+    Cfg["ProportionalCamera"] := SafeInt(IniRead(path, "General", "ProportionalCamera", Cfg["ProportionalCamera"]), Cfg["ProportionalCamera"], 0, 1)
+    Cfg["LockCursor"] := SafeInt(IniRead(path, "General", "LockCursor", Cfg["LockCursor"]), Cfg["LockCursor"], 0, 1)
+    Cfg["ShowToast"] := SafeInt(IniRead(path, "General", "ShowToast", Cfg["ShowToast"]), Cfg["ShowToast"], 0, 1)
+    Cfg["ToggleLockOn"] := SafeInt(IniRead(path, "General", "ToggleLockOn", Cfg["ToggleLockOn"]), Cfg["ToggleLockOn"], 0, 1)
+    Cfg["ToggleGunHold"] := SafeInt(IniRead(path, "General", "ToggleGunHold", Cfg["ToggleGunHold"]), Cfg["ToggleGunHold"], 0, 1)
+    Cfg["AutoPauseOnEsc"] := SafeInt(IniRead(path, "General", "AutoPauseOnEsc", Cfg["AutoPauseOnEsc"]), Cfg["AutoPauseOnEsc"], 0, 1)
 
-    Cfg["CamDMC4"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC4", Cfg["CamDMC4"]), Cfg["CamDMC4"], 0, 1)
-    Cfg["CamDMC3"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC3", Cfg["CamDMC3"]), Cfg["CamDMC3"], 0, 1)
-    Cfg["CamDMC3HorizOnly"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC3HorizOnly", Cfg["CamDMC3HorizOnly"]), Cfg["CamDMC3HorizOnly"], 0, 1)
-    Cfg["CamDMC1"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC1", Cfg["CamDMC1"]), Cfg["CamDMC1"], 0, 1)
-    Cfg["CamDMC2"] := SafeInt(IniRead(ConfigPath, "Games", "CamDMC2", Cfg["CamDMC2"]), Cfg["CamDMC2"], 0, 1)
-    Cfg["CamDmC"] := SafeInt(IniRead(ConfigPath, "Games", "CamDmC", Cfg["CamDmC"]), Cfg["CamDmC"], 0, 1)
+    Cfg["HkToggleMod"] := Trim(IniRead(path, "Hotkeys", "HkToggleMod", Cfg["HkToggleMod"]))
+    Cfg["HkSwitchPreset"] := Trim(IniRead(path, "Hotkeys", "HkSwitchPreset", Cfg["HkSwitchPreset"]))
+    Cfg["HkToggleCamera"] := Trim(IniRead(path, "Hotkeys", "HkToggleCamera", Cfg["HkToggleCamera"]))
+    Cfg["HkCycleChar"] := Trim(IniRead(path, "Hotkeys", "HkCycleChar", Cfg["HkCycleChar"]))
 
-    ; Load custom presets
+    Cfg["SensX"] := SafeFloat(IniRead(path, "Camera", "SensX", Cfg["SensX"]), Cfg["SensX"], 0.1, 4.0)
+    Cfg["SensY"] := SafeFloat(IniRead(path, "Camera", "SensY", Cfg["SensY"]), Cfg["SensY"], 0.1, 4.0)
+    Cfg["Deadzone"] := SafeInt(IniRead(path, "Camera", "Deadzone", Cfg["Deadzone"]), Cfg["Deadzone"], 0, 20)
+    Cfg["ReleaseDelayMs"] := SafeInt(IniRead(path, "Camera", "ReleaseDelayMs", Cfg["ReleaseDelayMs"]), Cfg["ReleaseDelayMs"], 20, 150)
+    Cfg["WheelPulseMs"] := SafeInt(IniRead(path, "Camera", "WheelPulseMs", Cfg["WheelPulseMs"]), Cfg["WheelPulseMs"], 25, 120)
+    Cfg["InvertX"] := SafeInt(IniRead(path, "Camera", "InvertX", Cfg["InvertX"]), Cfg["InvertX"], 0, 1)
+    Cfg["InvertY"] := SafeInt(IniRead(path, "Camera", "InvertY", Cfg["InvertY"]), Cfg["InvertY"], 0, 1)
+
+    Cfg["CamDMC4"] := SafeInt(IniRead(path, "Games", "CamDMC4", Cfg["CamDMC4"]), Cfg["CamDMC4"], 0, 1)
+    Cfg["CamDMC3"] := SafeInt(IniRead(path, "Games", "CamDMC3", Cfg["CamDMC3"]), Cfg["CamDMC3"], 0, 1)
+    Cfg["CamDMC3HorizOnly"] := SafeInt(IniRead(path, "Games", "CamDMC3HorizOnly", Cfg["CamDMC3HorizOnly"]), Cfg["CamDMC3HorizOnly"], 0, 1)
+    Cfg["CamDMC1"] := SafeInt(IniRead(path, "Games", "CamDMC1", Cfg["CamDMC1"]), Cfg["CamDMC1"], 0, 1)
+    Cfg["CamDMC2"] := SafeInt(IniRead(path, "Games", "CamDMC2", Cfg["CamDMC2"]), Cfg["CamDMC2"], 0, 1)
+    Cfg["CamDmC"] := SafeInt(IniRead(path, "Games", "CamDmC", Cfg["CamDmC"]), Cfg["CamDmC"], 0, 1)
+
     for presetName in ["DMC5", "Classic"] {
         sec := "Preset." presetName
         for act in PlayerActions {
             defPair := Presets[presetName][act]
-            defStr := defPair[1] "," defPair[2]
-            raw := IniRead(ConfigPath, sec, act, defStr)
+            raw := IniRead(path, sec, act, defPair[1] "," defPair[2])
             parts := StrSplit(raw, ",")
             p1 := (parts.Length >= 1) ? Trim(parts[1]) : ""
             p2 := (parts.Length >= 2) ? Trim(parts[2]) : ""
@@ -338,62 +396,133 @@ LoadConfig() {
         }
     }
 
-    ; Load custom per-game target keys
+    for ch in CharacterList {
+        sec := "Character." ch
+        cp := CharProfiles[ch]
+        cp["OvrLock"] := SafeInt(IniRead(path, sec, "OvrLock", cp["OvrLock"]), cp["OvrLock"], 0, 1)
+        cp["LockVal"] := SafeInt(IniRead(path, sec, "LockVal", cp["LockVal"]), cp["LockVal"], 0, 1)
+        cp["OvrGun"] := SafeInt(IniRead(path, sec, "OvrGun", cp["OvrGun"]), cp["OvrGun"], 0, 1)
+        cp["GunVal"] := SafeInt(IniRead(path, sec, "GunVal", cp["GunVal"]), cp["GunVal"], 0, 1)
+        cp["SwapLmb"] := SafeInt(IniRead(path, sec, "SwapLmb", cp["SwapLmb"]), cp["SwapLmb"], 0, 1)
+    }
+
     for gameId in ["DMC4", "DMC3", "DMC1", "DMC2", "DmC"] {
         sec := "GameKeys." gameId
         for act in AllGameKeyActions {
-            defKey := GameTargets[gameId][act]
-            val := Trim(IniRead(ConfigPath, sec, act, defKey))
-            GameTargets[gameId][act] := val
+            GameTargets[gameId][act] := Trim(IniRead(path, sec, act, GameTargets[gameId][act]))
         }
     }
 }
 
-SaveConfig() {
-    global Cfg, ConfigPath, Presets, PlayerActions, GameTargets, AllGameKeyActions
+SaveConfig(path := "") {
+    global Cfg, ConfigPath, Presets, PlayerActions, GameTargets, AllGameKeyActions, CharacterList, CharProfiles
+    if (path = "")
+        path := ConfigPath
     try {
-        IniWrite(Cfg["Language"], ConfigPath, "General", "Language")
-        IniWrite(Cfg["Preset"], ConfigPath, "General", "Preset")
-        IniWrite(Cfg["Enabled"], ConfigPath, "General", "Enabled")
-        IniWrite(Cfg["MouseCameraMaster"], ConfigPath, "General", "MouseCameraMaster")
-        IniWrite(Cfg["LockCursor"], ConfigPath, "General", "LockCursor")
-        IniWrite(Cfg["ShowToast"], ConfigPath, "General", "ShowToast")
+        IniWrite(Cfg["Language"], path, "General", "Language")
+        IniWrite(Cfg["Preset"], path, "General", "Preset")
+        IniWrite(Cfg["Character"], path, "General", "Character")
+        IniWrite(Cfg["Enabled"], path, "General", "Enabled")
+        IniWrite(Cfg["MouseCameraMaster"], path, "General", "MouseCameraMaster")
+        IniWrite(Cfg["ProportionalCamera"], path, "General", "ProportionalCamera")
+        IniWrite(Cfg["LockCursor"], path, "General", "LockCursor")
+        IniWrite(Cfg["ShowToast"], path, "General", "ShowToast")
+        IniWrite(Cfg["ToggleLockOn"], path, "General", "ToggleLockOn")
+        IniWrite(Cfg["ToggleGunHold"], path, "General", "ToggleGunHold")
+        IniWrite(Cfg["AutoPauseOnEsc"], path, "General", "AutoPauseOnEsc")
 
-        IniWrite(Format("{:.2f}", Cfg["SensX"]), ConfigPath, "Camera", "SensX")
-        IniWrite(Format("{:.2f}", Cfg["SensY"]), ConfigPath, "Camera", "SensY")
-        IniWrite(Cfg["Deadzone"], ConfigPath, "Camera", "Deadzone")
-        IniWrite(Cfg["ReleaseDelayMs"], ConfigPath, "Camera", "ReleaseDelayMs")
-        IniWrite(Cfg["WheelPulseMs"], ConfigPath, "Camera", "WheelPulseMs")
-        IniWrite(Cfg["InvertX"], ConfigPath, "Camera", "InvertX")
-        IniWrite(Cfg["InvertY"], ConfigPath, "Camera", "InvertY")
+        IniWrite(Cfg["HkToggleMod"], path, "Hotkeys", "HkToggleMod")
+        IniWrite(Cfg["HkSwitchPreset"], path, "Hotkeys", "HkSwitchPreset")
+        IniWrite(Cfg["HkToggleCamera"], path, "Hotkeys", "HkToggleCamera")
+        IniWrite(Cfg["HkCycleChar"], path, "Hotkeys", "HkCycleChar")
 
-        IniWrite(Cfg["CamDMC4"], ConfigPath, "Games", "CamDMC4")
-        IniWrite(Cfg["CamDMC3"], ConfigPath, "Games", "CamDMC3")
-        IniWrite(Cfg["CamDMC3HorizOnly"], ConfigPath, "Games", "CamDMC3HorizOnly")
-        IniWrite(Cfg["CamDMC1"], ConfigPath, "Games", "CamDMC1")
-        IniWrite(Cfg["CamDMC2"], ConfigPath, "Games", "CamDMC2")
-        IniWrite(Cfg["CamDmC"], ConfigPath, "Games", "CamDmC")
+        IniWrite(Format("{:.2f}", Cfg["SensX"]), path, "Camera", "SensX")
+        IniWrite(Format("{:.2f}", Cfg["SensY"]), path, "Camera", "SensY")
+        IniWrite(Cfg["Deadzone"], path, "Camera", "Deadzone")
+        IniWrite(Cfg["ReleaseDelayMs"], path, "Camera", "ReleaseDelayMs")
+        IniWrite(Cfg["WheelPulseMs"], path, "Camera", "WheelPulseMs")
+        IniWrite(Cfg["InvertX"], path, "Camera", "InvertX")
+        IniWrite(Cfg["InvertY"], path, "Camera", "InvertY")
+
+        IniWrite(Cfg["CamDMC4"], path, "Games", "CamDMC4")
+        IniWrite(Cfg["CamDMC3"], path, "Games", "CamDMC3")
+        IniWrite(Cfg["CamDMC3HorizOnly"], path, "Games", "CamDMC3HorizOnly")
+        IniWrite(Cfg["CamDMC1"], path, "Games", "CamDMC1")
+        IniWrite(Cfg["CamDMC2"], path, "Games", "CamDMC2")
+        IniWrite(Cfg["CamDmC"], path, "Games", "CamDmC")
 
         for presetName in ["DMC5", "Classic"] {
             sec := "Preset." presetName
             for act in PlayerActions {
                 pair := Presets[presetName][act]
-                IniWrite(pair[1] "," pair[2], ConfigPath, sec, act)
+                IniWrite(pair[1] "," pair[2], path, sec, act)
             }
+        }
+
+        for ch in CharacterList {
+            sec := "Character." ch
+            cp := CharProfiles[ch]
+            IniWrite(cp["OvrLock"], path, sec, "OvrLock")
+            IniWrite(cp["LockVal"], path, sec, "LockVal")
+            IniWrite(cp["OvrGun"], path, sec, "OvrGun")
+            IniWrite(cp["GunVal"], path, sec, "GunVal")
+            IniWrite(cp["SwapLmb"], path, sec, "SwapLmb")
         }
 
         for gameId in ["DMC4", "DMC3", "DMC1", "DMC2", "DmC"] {
             sec := "GameKeys." gameId
             for act in AllGameKeyActions {
-                IniWrite(GameTargets[gameId][act], ConfigPath, sec, act)
+                IniWrite(GameTargets[gameId][act], path, sec, act)
             }
         }
     }
 }
 
 ; ============================================================================
-; Dynamic Hotkey Registration (Instant Focus Guard + Alt+Tab Safety)
+; Effective Character Helpers
 ; ============================================================================
+GetEffectiveToggleLockOn() {
+    global Cfg, CharProfiles
+    cp := CharProfiles[Cfg["Character"]]
+    return cp["OvrLock"] ? (cp["LockVal"] = 1) : (Cfg["ToggleLockOn"] = 1)
+}
+
+GetEffectiveToggleGunHold() {
+    global Cfg, CharProfiles
+    cp := CharProfiles[Cfg["Character"]]
+    return cp["OvrGun"] ? (cp["GunVal"] = 1) : (Cfg["ToggleGunHold"] = 1)
+}
+
+GetEffectiveSwapLmb() {
+    global Cfg, CharProfiles
+    return CharProfiles[Cfg["Character"]]["SwapLmb"] = 1
+}
+
+IsReservedGlobalKey(keyName) {
+    global Cfg
+    k := StrLower(Trim(keyName))
+    if (k = "")
+        return false
+    for hkName in ["HkToggleMod", "HkSwitchPreset", "HkToggleCamera", "HkCycleChar"] {
+        if (StrLower(Trim(Cfg[hkName])) = k)
+            return true
+    }
+    return false
+}
+
+; ============================================================================
+; Dynamic Global Hotkeys & Combat Remap Hotkeys
+; ============================================================================
+IsGlobalHotkeyContext(*) {
+    global IsCapturing, ActiveGameId, MainGui
+    return (!IsCapturing && (ActiveGameId != "" || (IsObject(MainGui) && WinActive("ahk_id " MainGui.Hwnd))))
+}
+
+IsAutoPauseEscContext(*) {
+    global IsCapturing, ActiveGameId, ActiveHwnd, Cfg
+    return (!IsCapturing && Cfg["AutoPauseOnEsc"] = 1 && ActiveGameId != "" && ActiveHwnd && WinActive("ahk_id " ActiveHwnd) && !GetKeyState("Alt", "P"))
+}
+
 IsRemapActive(*) {
     global Cfg, ActiveGameId, ActiveHwnd, IsCapturing
     return (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "" && ActiveHwnd && WinActive("ahk_id " ActiveHwnd))
@@ -403,23 +532,64 @@ IsRemapActiveNoAlt(*) {
     return (IsRemapActive() && !GetKeyState("Alt", "P"))
 }
 
+RebuildGlobalHotkeys() {
+    global RegisteredGlobalHotkeys, Cfg
+
+    for entry in RegisteredGlobalHotkeys {
+        HotIf(entry.cond)
+        try Hotkey(entry.hk, "Off")
+    }
+    RegisteredGlobalHotkeys := []
+
+    HotIf(IsGlobalHotkeyContext)
+    RegisterOneGlobalHk(Cfg["HkToggleMod"], (*) => ToggleModEnabled(true))
+    RegisterOneGlobalHk(Cfg["HkSwitchPreset"], (*) => TogglePreset(true))
+    RegisterOneGlobalHk(Cfg["HkToggleCamera"], (*) => ToggleMouseCamera(true))
+    RegisterOneGlobalHk(Cfg["HkCycleChar"], (*) => CycleCharacter(true))
+
+    HotIf(IsAutoPauseEscContext)
+    try {
+        Hotkey("~Escape", (*) => ToggleModEnabled(true), "On")
+        RegisteredGlobalHotkeys.Push({ cond: IsAutoPauseEscContext, hk: "~Escape" })
+    }
+    HotIf()
+}
+
+RegisterOneGlobalHk(keyName, fn) {
+    global RegisteredGlobalHotkeys
+    k := Trim(keyName)
+    if (k = "")
+        return
+    try {
+        Hotkey(k, fn, "On")
+        RegisteredGlobalHotkeys.Push({ cond: IsGlobalHotkeyContext, hk: k })
+    }
+}
+
 RebuildDynamicHotkeys() {
     global RegisteredHotkeys, Presets, Cfg, PlayerActions
 
     ReleaseAllHeldInputs()
 
-    ; Disable all previously registered dynamic hotkeys across both HotIf contexts
     for entry in RegisteredHotkeys {
         HotIf(entry.cond)
         try Hotkey(entry.hk, "Off")
     }
     RegisteredHotkeys := []
 
-    ; Register current preset bindings cleanly
     activePreset := Presets[Cfg["Preset"]]
+    swapLmb := GetEffectiveSwapLmb()
     seenSources := Map()
 
     for act in PlayerActions {
+        effectiveAct := act
+        if swapLmb {
+            if (act = "Melee")
+                effectiveAct := "Gun"
+            else if (act = "Gun")
+                effectiveAct := "Melee"
+        }
+
         pair := activePreset[act]
         for idx in [1, 2] {
             src := Trim(pair[idx])
@@ -430,23 +600,22 @@ RebuildDynamicHotkeys() {
                 continue
             seenSources[srcNorm] := true
 
-            ; Never intercept Tab / F4 / Escape while Alt is held (keeps Alt+Tab / Alt+F4 native)
             condFn := (srcNorm = "tab" || srcNorm = "f4" || srcNorm = "escape") ? IsRemapActiveNoAlt : IsRemapActive
             HotIf(condFn)
 
             if (src = "WheelUp" || src = "WheelDown") {
                 hkPulse := "*" src
                 try {
-                    Hotkey(hkPulse, MakePulseCallback(act), "On")
+                    Hotkey(hkPulse, MakePulseCallback(effectiveAct), "On")
                     RegisteredHotkeys.Push({ cond: condFn, hk: hkPulse })
                 }
             } else {
                 hkDown := "*" src
                 hkUp := "*" src " up"
                 try {
-                    Hotkey(hkDown, MakeDownCallback(src, act), "On")
+                    Hotkey(hkDown, MakeDownCallback(src, effectiveAct), "On")
                     RegisteredHotkeys.Push({ cond: condFn, hk: hkDown })
-                    Hotkey(hkUp, MakeUpCallback(src), "On")
+                    Hotkey(hkUp, MakeUpCallback(src, effectiveAct), "On")
                     RegisteredHotkeys.Push({ cond: condFn, hk: hkUp })
                 }
             }
@@ -459,8 +628,8 @@ MakeDownCallback(src, act) {
     return (*) => HandleActionDown(src, act)
 }
 
-MakeUpCallback(src) {
-    return (*) => HandleActionUp(src)
+MakeUpCallback(src, act) {
+    return (*) => HandleActionUp(src, act)
 }
 
 MakePulseCallback(act) {
@@ -481,8 +650,8 @@ GetCurrentGameId() {
 }
 
 IsModActiveInGame() {
-    global Cfg, ActiveGameId, IsCapturing
-    return (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "")
+    global Cfg, ActiveGameId, ActiveHwnd, IsCapturing
+    return (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "" && ActiveHwnd && WinActive("ahk_id " ActiveHwnd))
 }
 
 IsCameraEnabledForGame(gameId) {
@@ -561,7 +730,7 @@ UnclipCursor() {
 }
 
 ; ============================================================================
-; DirectInput-Safe Input Engine (Dynamic GetKeySC Scan Codes + Ref Counting)
+; DirectInput-Safe Input Engine (Toggle Hold + Ref Counting + Dynamic ScanCode)
 ; ============================================================================
 IsMouseButtonName(keyName) {
     return (keyName = "LButton" || keyName = "RButton" || keyName = "MButton"
@@ -605,21 +774,47 @@ ReleaseTarget(target) {
     }
 }
 
+IsToggleHoldForAction(actionName) {
+    if (actionName = "LockOn")
+        return GetEffectiveToggleLockOn()
+    if (actionName = "Gun")
+        return GetEffectiveToggleGunHold()
+    return false
+}
+
 HandleActionDown(sourceKey, actionName) {
-    global ActiveGameId, GameTargets, SourceToTarget
+    global ActiveGameId, GameTargets, SourceToTarget, ToggledHeldActions, PhysDownToggleSources
     if !IsModActiveInGame() || !GameTargets.Has(ActiveGameId)
         return
     target := GameTargets[ActiveGameId][actionName]
     if (target = "")
         return
+
+    if IsToggleHoldForAction(actionName) {
+        if PhysDownToggleSources.Has(sourceKey)
+            return ; Ignore OS key repeat while key stays physically down
+        PhysDownToggleSources[sourceKey] := true
+        if ToggledHeldActions.Has(actionName) {
+            prevTarget := ToggledHeldActions[actionName]
+            ToggledHeldActions.Delete(actionName)
+            ReleaseTarget(prevTarget)
+        } else {
+            ToggledHeldActions[actionName] := target
+            PressTarget(target)
+        }
+        return
+    }
+
     if !SourceToTarget.Has(sourceKey) {
         SourceToTarget[sourceKey] := target
         PressTarget(target)
     }
 }
 
-HandleActionUp(sourceKey) {
-    global SourceToTarget
+HandleActionUp(sourceKey, actionName) {
+    global SourceToTarget, PhysDownToggleSources
+    if PhysDownToggleSources.Has(sourceKey)
+        PhysDownToggleSources.Delete(sourceKey)
     if SourceToTarget.Has(sourceKey) {
         target := SourceToTarget[sourceKey]
         SourceToTarget.Delete(sourceKey)
@@ -640,31 +835,37 @@ HandleActionPulse(actionName) {
 }
 
 ReleaseAllHeldInputs() {
-    global TargetRefCount, SourceToTarget, PulseExpiry, CamHeldX, CamHeldY
+    global TargetRefCount, SourceToTarget, ToggledHeldActions, PhysDownToggleSources, PulseExpiry
+    global CamHeldX, CamHeldY, CamWantedX, CamWantedY
     for target, _ in TargetRefCount.Clone() {
         SendTargetEvent(target, false)
     }
     TargetRefCount.Clear()
     SourceToTarget.Clear()
+    ToggledHeldActions.Clear()
+    PhysDownToggleSources.Clear()
     PulseExpiry.Clear()
     CamHeldX := ""
     CamHeldY := ""
+    CamWantedX := ""
+    CamWantedY := ""
 }
 
 ; ============================================================================
-; Raw Input Mouse Camera (WM_INPUT)
+; Raw Input Mouse Camera (Continuous + Proportional Variable-Speed Mode)
 ; ============================================================================
 RegisterRawMouse(hwnd) {
     rid := Buffer(8 + A_PtrSize, 0)
-    NumPut("UShort", 0x01, rid, 0)          ; Generic Desktop
-    NumPut("UShort", 0x02, rid, 2)          ; Mouse
-    NumPut("UInt", 0x00000100, rid, 4)      ; RIDEV_INPUTSINK
+    NumPut("UShort", 0x01, rid, 0)
+    NumPut("UShort", 0x02, rid, 2)
+    NumPut("UInt", 0x00000100, rid, 4)
     NumPut("Ptr", hwnd, rid, 8)
     DllCall("RegisterRawInputDevices", "Ptr", rid, "UInt", 1, "UInt", 8 + A_PtrSize)
 }
 
 OnRawInputMessage(wParam, lParam, msg, hwnd) {
-    global ActiveGameId, Cfg, GameTargets, CamHeldX, CamHeldY, CamHoldUntilX, CamHoldUntilY
+    global ActiveGameId, Cfg, GameTargets
+    global CamHeldX, CamHeldY, CamWantedX, CamWantedY, CamDutyX, CamDutyY, CamHoldUntilX, CamHoldUntilY
     if !IsModActiveInGame() || !IsCameraEnabledForGame(ActiveGameId)
         return
 
@@ -703,6 +904,8 @@ OnRawInputMessage(wParam, lParam, msg, hwnd) {
     if (Abs(effX) >= 1.5) {
         newKeyX := (effX > 0) ? targets["CamRight"] : targets["CamLeft"]
         CamHoldUntilX := now + Cfg["ReleaseDelayMs"] + Min(25, Integer(Abs(effX) * 0.5))
+        CamWantedX := newKeyX
+        CamDutyX := Cfg["ProportionalCamera"] ? ClampNum(Abs(effX) / 14.0, 0.28, 1.0) : 1.0
         if (CamHeldX != newKeyX) {
             if (CamHeldX != "")
                 ReleaseTarget(CamHeldX)
@@ -715,6 +918,8 @@ OnRawInputMessage(wParam, lParam, msg, hwnd) {
     if (Abs(effY) >= 1.5) {
         newKeyY := (effY > 0) ? targets["CamDown"] : targets["CamUp"]
         CamHoldUntilY := now + Cfg["ReleaseDelayMs"] + Min(25, Integer(Abs(effY) * 0.5))
+        CamWantedY := newKeyY
+        CamDutyY := Cfg["ProportionalCamera"] ? ClampNum(Abs(effY) / 14.0, 0.28, 1.0) : 1.0
         if (CamHeldY != newKeyY) {
             if (CamHeldY != "")
                 ReleaseTarget(CamHeldY)
@@ -726,16 +931,44 @@ OnRawInputMessage(wParam, lParam, msg, hwnd) {
 }
 
 UpdateTimers() {
-    global CamHeldX, CamHeldY, CamHoldUntilX, CamHoldUntilY, PulseExpiry
+    global Cfg, CamHeldX, CamHeldY, CamWantedX, CamWantedY, CamDutyX, CamDutyY, CamHoldUntilX, CamHoldUntilY, PulseExpiry
     now := A_TickCount
-    if (CamHeldX != "" && now >= CamHoldUntilX) {
-        ReleaseTarget(CamHeldX)
-        CamHeldX := ""
+    cyclePhase := Mod(now, 36) / 36.0
+
+    if (now >= CamHoldUntilX) {
+        if (CamHeldX != "") {
+            ReleaseTarget(CamHeldX)
+            CamHeldX := ""
+        }
+        CamWantedX := ""
+    } else if (Cfg["ProportionalCamera"] && CamWantedX != "") {
+        shouldHold := (cyclePhase < CamDutyX)
+        if (shouldHold && CamHeldX = "") {
+            CamHeldX := CamWantedX
+            PressTarget(CamHeldX)
+        } else if (!shouldHold && CamHeldX != "") {
+            ReleaseTarget(CamHeldX)
+            CamHeldX := ""
+        }
     }
-    if (CamHeldY != "" && now >= CamHoldUntilY) {
-        ReleaseTarget(CamHeldY)
-        CamHeldY := ""
+
+    if (now >= CamHoldUntilY) {
+        if (CamHeldY != "") {
+            ReleaseTarget(CamHeldY)
+            CamHeldY := ""
+        }
+        CamWantedY := ""
+    } else if (Cfg["ProportionalCamera"] && CamWantedY != "") {
+        shouldHold := (cyclePhase < CamDutyY)
+        if (shouldHold && CamHeldY = "") {
+            CamHeldY := CamWantedY
+            PressTarget(CamHeldY)
+        } else if (!shouldHold && CamHeldY != "") {
+            ReleaseTarget(CamHeldY)
+            CamHeldY := ""
+        }
     }
+
     if (PulseExpiry.Count > 0) {
         expired := []
         for target, expAt in PulseExpiry {
@@ -750,15 +983,15 @@ UpdateTimers() {
 }
 
 ; ============================================================================
-; Interactive Live Key / Mouse Rebind Capture Dialog
+; Live Capture Dialog
 ; ============================================================================
 IsCaptureActive(*) {
     global IsCapturing
     return IsCapturing
 }
 
-CaptureInputModal(promptTitle, allowMouse := true) {
-    global IsCapturing, CaptureResult, CaptureCancelled, CaptureDone, CaptureGui, CaptureHook, MainGui
+CaptureInputModal(promptTitle, allowMouse := true, allowReserved := false) {
+    global IsCapturing, CaptureAllowReserved, CaptureResult, CaptureCancelled, CaptureDone, CaptureGui, CaptureHook, MainGui
 
     if IsCapturing
         return { cancelled: true, key: "" }
@@ -767,6 +1000,7 @@ CaptureInputModal(promptTitle, allowMouse := true) {
     UnclipCursor()
 
     IsCapturing := true
+    CaptureAllowReserved := allowReserved
     CaptureResult := ""
     CaptureCancelled := false
     CaptureDone := false
@@ -783,7 +1017,6 @@ CaptureInputModal(promptTitle, allowMouse := true) {
     CaptureGui.OnEvent("Close", (*) => FinishCapture("", true))
     CaptureGui.Show("w376 h104")
 
-    ; Small delay so the click that opened the dialog is released first
     KeyWait("LButton")
     Sleep(40)
 
@@ -828,11 +1061,13 @@ MakeMouseCaptureCb(mouseKey) {
 }
 
 OnCaptureKeyDown(ih, vk, sc) {
+    global CaptureAllowReserved
     keyName := GetKeyName(Format("vk{:x}sc{:x}", vk, sc))
     if (keyName = "")
         return
-    ; Ignore reserved global mod hotkeys and Windows keys so users don't break controls
-    if (keyName = "F1" || keyName = "F2" || keyName = "F3" || keyName = "LWin" || keyName = "RWin")
+    if (keyName = "LWin" || keyName = "RWin")
+        return
+    if (!CaptureAllowReserved && IsReservedGlobalKey(keyName))
         return
     if (keyName = "Escape") {
         FinishCapture("", true)
@@ -842,7 +1077,6 @@ OnCaptureKeyDown(ih, vk, sc) {
         FinishCapture("", false)
         return
     }
-    ; Normalize single letters to lowercase for consistent AHK hotkey names
     if (StrLen(keyName) = 1)
         keyName := StrLower(keyName)
     FinishCapture(keyName, false)
@@ -859,11 +1093,9 @@ FinishCapture(keyVal, wasCancelled) {
 
 OnRebindPresetClick(act, slotIdx, *) {
     global Presets, Cfg, PlayerActions
-    label := GetActionLabel(act)
-    res := CaptureInputModal(T("Rebind: ", "Reasignar: ") label, true)
+    res := CaptureInputModal(T("Rebind: ", "Reasignar: ") GetActionLabel(act), true, false)
     if res.cancelled
         return
-    ; Deduplicate: clear this key from any other slot in the active preset to prevent silent conflicts
     if (res.key != "") {
         newNorm := StrLower(res.key)
         activePreset := Presets[Cfg["Preset"]]
@@ -882,9 +1114,8 @@ OnRebindPresetClick(act, slotIdx, *) {
 
 OnRebindGameKeyClick(act, *) {
     global GameTargets, SelectedGameProfile
-    label := GetActionLabel(act)
     allowMouse := (SelectedGameProfile = "DmC")
-    res := CaptureInputModal(SelectedGameProfile " — " label, allowMouse)
+    res := CaptureInputModal(SelectedGameProfile " — " GetActionLabel(act), allowMouse, false)
     if res.cancelled
         return
     GameTargets[SelectedGameProfile][act] := res.key
@@ -892,8 +1123,20 @@ OnRebindGameKeyClick(act, *) {
     RefreshGameKeysUi()
 }
 
+OnRebindGlobalHkClick(cfgKey, labelText, *) {
+    global Cfg
+    res := CaptureInputModal(labelText, false, true)
+    if res.cancelled
+        return
+    Cfg[cfgKey] := res.key
+    RebuildGlobalHotkeys()
+    SaveConfig()
+    BuildTrayMenu()
+    RefreshUi()
+}
+
 ; ============================================================================
-; Actions & Mode Toggles
+; Mode & Character Toggles
 ; ============================================================================
 ToggleModEnabled(showToast := true) {
     global Cfg
@@ -907,7 +1150,7 @@ ToggleModEnabled(showToast := true) {
     if (showToast && Cfg["ShowToast"]) {
         ShowHudToast(
             Cfg["Enabled"] ? T("DMC KBM MOD: ENABLED", "DMC KBM MOD: ACTIVADO") : T("DMC KBM MOD: PAUSED", "DMC KBM MOD: PAUSADO"),
-            Cfg["Enabled"] ? GetPresetLabel() : T("Press F1 to resume", "Pulsa F1 para reactivar")
+            Cfg["Enabled"] ? (GetPresetLabel() " · " GetCharLabel(Cfg["Character"])) : (T("Press ", "Pulsa ") Cfg["HkToggleMod"] T(" to resume", " para reactivar"))
         )
     }
 }
@@ -933,8 +1176,34 @@ TogglePreset(showToast := true) {
     SetPreset(Cfg["Preset"] = "DMC5" ? "Classic" : "DMC5", showToast)
 }
 
+SetCharacter(chName, showToast := false) {
+    global Cfg, CharProfiles
+    if !CharProfiles.Has(chName) || (Cfg["Character"] = chName)
+        return
+    Cfg["Character"] := chName
+    RebuildDynamicHotkeys()
+    SaveConfig()
+    RefreshUi()
+    if (showToast && Cfg["ShowToast"]) {
+        ShowHudToast(T("CHARACTER: ", "PERSONAJE: ") GetCharLabel(chName), GetCharHint(chName))
+    }
+}
+
+CycleCharacter(showToast := true) {
+    global Cfg, CharacterList
+    curIdx := 1
+    for i, ch in CharacterList {
+        if (ch = Cfg["Character"]) {
+            curIdx := i
+            break
+        }
+    }
+    nextIdx := (curIdx >= CharacterList.Length) ? 1 : (curIdx + 1)
+    SetCharacter(CharacterList[nextIdx], showToast)
+}
+
 ToggleMouseCamera(showToast := true) {
-    global Cfg, CamHeldX, CamHeldY
+    global Cfg, CamHeldX, CamHeldY, CamWantedX, CamWantedY
     Cfg["MouseCameraMaster"] := Cfg["MouseCameraMaster"] ? 0 : 1
     if !Cfg["MouseCameraMaster"] {
         if (CamHeldX != "") {
@@ -945,6 +1214,8 @@ ToggleMouseCamera(showToast := true) {
             ReleaseTarget(CamHeldY)
             CamHeldY := ""
         }
+        CamWantedX := ""
+        CamWantedY := ""
         UnclipCursor()
     }
     SaveConfig()
@@ -972,16 +1243,7 @@ GetPresetLabel() {
 }
 
 ; ============================================================================
-; In-Game Global Hotkeys (F1 / F2 / F3)
-; ============================================================================
-#HotIf (!IsCapturing && (ActiveGameId != "" || (IsObject(MainGui) && WinActive("ahk_id " MainGui.Hwnd))))
-F1::ToggleModEnabled(true)
-F2::TogglePreset(true)
-F3::ToggleMouseCamera(true)
-#HotIf
-
-; ============================================================================
-; Floating Non-Focus-Stealing HUD Toast
+; Floating HUD Toast
 ; ============================================================================
 ShowHudToast(title, subtitle) {
     global ToastGui
@@ -991,11 +1253,11 @@ ShowHudToast(title, subtitle) {
     ToastGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 +E0x08000000")
     ToastGui.BackColor := "181820"
     ToastGui.SetFont("s10 Bold cF5F5FA", "Segoe UI")
-    ToastGui.AddText("x14 y10 w320", title)
+    ToastGui.AddText("x14 y10 w330", title)
     ToastGui.SetFont("s8.5 Norm cB4B9C8", "Segoe UI")
-    ToastGui.AddText("x14 y32 w320", subtitle)
-    xPos := A_ScreenWidth - 365
-    ToastGui.Show("x" xPos " y22 w345 h58 NoActivate")
+    ToastGui.AddText("x14 y32 w330", subtitle)
+    xPos := A_ScreenWidth - 375
+    ToastGui.Show("x" xPos " y22 w355 h58 NoActivate")
     WinSetTransparent(235, ToastGui)
     SetTimer(HideHudToast, -1800)
 }
@@ -1008,124 +1270,132 @@ HideHudToast() {
 }
 
 ; ============================================================================
-; Dark-Themed Tabbed GUI (Controls Rebinding + Camera + Game Profiles)
+; Dark Tabbed GUI (Controls + Camera + Characters/Toggle/Hotkeys + Games)
 ; ============================================================================
 BuildMainGui() {
-    global MainGui, Ctrl, Cfg, PlayerActions, BindBtns, ActionLbls, AllGameKeyActions, GameKeyBtns, GameKeyLbls
+    global MainGui, Ctrl, Cfg, AppVersion, PlayerActions, BindBtns, ActionLbls, AllGameKeyActions, GameKeyBtns, GameKeyLbls
 
-    MainGui := Gui("+MinSize800x600", "DMC KBM Mod v1.2.0 (AHK v2) — DMC4 / DMC4SE & DMC HD Collection")
+    MainGui := Gui("+MinSize840x630", "DMC KBM Mod v" AppVersion " (AHK v2) — DMC4 / DMC4SE & DMC HD Collection")
     MainGui.BackColor := "121218"
     MainGui.SetFont("s9.5 cF2F4FA", "Segoe UI")
 
-    ; --- Header ---
+    ; Header
     MainGui.SetFont("s13 Bold cF2F4FA", "Segoe UI")
-    MainGui.AddText("x18 y12 w410", "DEVIL MAY CRY — KBM MOD v1.2.0")
+    MainGui.AddText("x18 y12 w420", "DEVIL MAY CRY — KBM MOD v" AppVersion)
 
     MainGui.SetFont("s9 Bold", "Segoe UI")
-    Ctrl["BtnLang"] := MainGui.AddButton("x480 y12 w86 h32", "EN / ES")
+    Ctrl["BtnLang"] := MainGui.AddButton("x514 y12 w86 h32", "EN / ES")
     Ctrl["BtnLang"].OnEvent("Click", ToggleLanguage)
 
-    Ctrl["BtnAdmin"] := MainGui.AddButton("x574 y12 w106 h32", "Run Admin")
+    Ctrl["BtnAdmin"] := MainGui.AddButton("x608 y12 w106 h32", "Run Admin")
     Ctrl["BtnAdmin"].OnEvent("Click", RestartAsAdmin)
     if A_IsAdmin
         Ctrl["BtnAdmin"].Visible := false
 
-    Ctrl["BtnToggle"] := MainGui.AddButton("x688 y12 w114 h32", "MOD: ON (F1)")
+    Ctrl["BtnToggle"] := MainGui.AddButton("x722 y12 w120 h32", "MOD: ON")
     Ctrl["BtnToggle"].OnEvent("Click", (*) => ToggleModEnabled(false))
 
     MainGui.SetFont("s9 Norm cA4AABC", "Segoe UI")
-    Ctrl["LblStatus"] := MainGui.AddText("x18 y44 w780", "")
+    Ctrl["LblStatus"] := MainGui.AddText("x18 y44 w820", "")
 
-    ; --- Preset Switch Bar ---
+    ; Preset + Character Bar
     MainGui.SetFont("s8.5 Bold cA4AABC", "Segoe UI")
-    Ctrl["LblSwitch"] := MainGui.AddText("x18 y72 w780", "")
+    Ctrl["LblSwitch"] := MainGui.AddText("x18 y72 w510", "")
+    Ctrl["LblCharTop"] := MainGui.AddText("x548 y72 w290", "")
 
-    MainGui.SetFont("s9.5 Bold", "Segoe UI")
-    Ctrl["BtnDmc5"] := MainGui.AddButton("x18 y94 w384 h34", "")
+    MainGui.SetFont("s9 Bold", "Segoe UI")
+    Ctrl["BtnDmc5"] := MainGui.AddButton("x18 y94 w254 h34", "")
     Ctrl["BtnDmc5"].OnEvent("Click", (*) => SetPreset("DMC5", false))
 
-    Ctrl["BtnClassic"] := MainGui.AddButton("x414 y94 w388 h34", "")
+    Ctrl["BtnClassic"] := MainGui.AddButton("x280 y94 w254 h34", "")
     Ctrl["BtnClassic"].OnEvent("Click", (*) => SetPreset("Classic", false))
 
-    ; --- Tabs ---
-    MainGui.SetFont("s9.5 Bold cF2F4FA", "Segoe UI")
-    Ctrl["Tabs"] := MainGui.AddTab3("x18 y140 w784 h444", [
+    Ctrl["DdlChar"] := MainGui.AddDropDownList("x548 y96 w155 Choose1", ["General (All)", "Nero", "Dante", "Vergil", "Lady", "Trish"])
+    Ctrl["DdlChar"].OnEvent("Change", OnCharDropdownChanged)
+
+    MainGui.SetFont("s8 Italic cE6A22E", "Segoe UI")
+    Ctrl["LblCharHintTop"] := MainGui.AddText("x710 y93 w138 h40", "")
+
+    ; Tabs
+    MainGui.SetFont("s9.2 Bold cF2F4FA", "Segoe UI")
+    Ctrl["Tabs"] := MainGui.AddTab3("x18 y140 w824 h472", [
         T("Controls (Rebind)", "Controles (Reasignar)"),
         T("Camera & Mouse", "Cámara y Ratón"),
+        T("Characters, Toggle & Hotkeys", "Personajes, Toggle y Atajos"),
         T("In-Game Target Keys", "Teclas del Juego")
     ])
 
-    ; ================= TAB 1: CONTROLS (REBIND) =================
+    ; ================= TAB 1: CONTROLS =================
     Ctrl["Tabs"].UseTab(1)
     MainGui.SetFont("s8.5 Norm cA4AABC", "Segoe UI")
-    Ctrl["LblBindHint"] := MainGui.AddText("x32 y176 w580", "")
+    Ctrl["LblBindHint"] := MainGui.AddText("x32 y178 w600", "")
     MainGui.SetFont("s8.5 Bold", "Segoe UI")
-    Ctrl["BtnResetPreset"] := MainGui.AddButton("x646 y170 w140 h26", "")
+    Ctrl["BtnResetPreset"] := MainGui.AddButton("x686 y172 w140 h26", "")
     Ctrl["BtnResetPreset"].OnEvent("Click", OnResetPresetClick)
 
     MainGui.SetFont("s8.5 Bold cE43448", "Segoe UI")
-    Ctrl["LblColAct"] := MainGui.AddText("x32 y204 w250", "")
-    Ctrl["LblColPri"] := MainGui.AddText("x300 y204 w220", "")
-    Ctrl["LblColSec"] := MainGui.AddText("x540 y204 w220", "")
+    Ctrl["LblColAct"] := MainGui.AddText("x32 y206 w250", "")
+    Ctrl["LblColPri"] := MainGui.AddText("x310 y206 w220", "")
+    Ctrl["LblColSec"] := MainGui.AddText("x560 y206 w220", "")
 
-    yPos := 226
+    yPos := 228
     for act in PlayerActions {
         MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
-        ActionLbls[act] := MainGui.AddText("x32 y" (yPos + 4) " w258", "")
-
+        ActionLbls[act] := MainGui.AddText("x32 y" (yPos + 4) " w268", "")
         MainGui.SetFont("s8.5 Bold", "Segoe UI")
-        b1 := MainGui.AddButton("x300 y" yPos " w224 h26", "")
-        b2 := MainGui.AddButton("x540 y" yPos " w224 h26", "")
+        b1 := MainGui.AddButton("x310 y" yPos " w232 h26", "")
+        b2 := MainGui.AddButton("x560 y" yPos " w232 h26", "")
         b1.OnEvent("Click", MakeRebindPresetCb(act, 1))
         b2.OnEvent("Click", MakeRebindPresetCb(act, 2))
         BindBtns[act] := [b1, b2]
-        yPos += 30
+        yPos += 31
     }
 
     MainGui.SetFont("s8.5 Italic cA4AABC", "Segoe UI")
-    Ctrl["LblBindNote"] := MainGui.AddText("x32 y558 w740", "")
+    Ctrl["LblBindNote"] := MainGui.AddText("x32 y574 w780", "")
 
     ; ================= TAB 2: CAMERA & MOUSE =================
     Ctrl["Tabs"].UseTab(2)
     MainGui.SetFont("s9.5 Norm cF2F4FA", "Segoe UI")
-    Ctrl["ChkCamMaster"] := MainGui.AddCheckBox("x36 y184 w340 cF2F4FA", "")
-    Ctrl["ChkLockCursor"] := MainGui.AddCheckBox("x396 y184 w380 cF2F4FA", "")
-    Ctrl["ChkShowToast"] := MainGui.AddCheckBox("x36 y214 w340 cF2F4FA", "")
-    Ctrl["ChkInvertX"] := MainGui.AddCheckBox("x396 y214 w165 cF2F4FA", "")
-    Ctrl["ChkInvertY"] := MainGui.AddCheckBox("x576 y214 w185 cF2F4FA", "")
+    Ctrl["ChkCamMaster"] := MainGui.AddCheckBox("x36 y184 w360 cF2F4FA", "")
+    Ctrl["ChkPropCam"] := MainGui.AddCheckBox("x36 y212 w420 cF2F4FA", "")
+    Ctrl["ChkLockCursor"] := MainGui.AddCheckBox("x36 y240 w420 cF2F4FA", "")
+    Ctrl["ChkShowToast"] := MainGui.AddCheckBox("x36 y268 w420 cF2F4FA", "")
+    Ctrl["ChkInvertX"] := MainGui.AddCheckBox("x500 y184 w155 cF2F4FA", "")
+    Ctrl["ChkInvertY"] := MainGui.AddCheckBox("x665 y184 w160 cF2F4FA", "")
 
-    Ctrl["LblSensX"] := MainGui.AddText("x36 y262 w220", "")
-    Ctrl["SldSensX"] := MainGui.AddSlider("x264 y258 w390 Range10-400 NoTicks", Round(Cfg["SensX"] * 100))
-    Ctrl["ValSensX"] := MainGui.AddText("x668 y262 w90 cE43448", "")
+    Ctrl["LblSensX"] := MainGui.AddText("x36 y308 w220", "")
+    Ctrl["SldSensX"] := MainGui.AddSlider("x264 y304 w430 Range10-400 NoTicks", Round(Cfg["SensX"] * 100))
+    Ctrl["ValSensX"] := MainGui.AddText("x706 y308 w90 cE43448", "")
 
-    Ctrl["LblSensY"] := MainGui.AddText("x36 y304 w220", "")
-    Ctrl["SldSensY"] := MainGui.AddSlider("x264 y300 w390 Range10-400 NoTicks", Round(Cfg["SensY"] * 100))
-    Ctrl["ValSensY"] := MainGui.AddText("x668 y304 w90 cE43448", "")
+    Ctrl["LblSensY"] := MainGui.AddText("x36 y346 w220", "")
+    Ctrl["SldSensY"] := MainGui.AddSlider("x264 y342 w430 Range10-400 NoTicks", Round(Cfg["SensY"] * 100))
+    Ctrl["ValSensY"] := MainGui.AddText("x706 y346 w90 cE43448", "")
 
-    Ctrl["LblDeadzone"] := MainGui.AddText("x36 y346 w220", "")
-    Ctrl["SldDeadzone"] := MainGui.AddSlider("x264 y342 w390 Range0-20 NoTicks", Cfg["Deadzone"])
-    Ctrl["ValDeadzone"] := MainGui.AddText("x668 y346 w90 cE43448", "")
+    Ctrl["LblDeadzone"] := MainGui.AddText("x36 y384 w220", "")
+    Ctrl["SldDeadzone"] := MainGui.AddSlider("x264 y380 w430 Range0-20 NoTicks", Cfg["Deadzone"])
+    Ctrl["ValDeadzone"] := MainGui.AddText("x706 y384 w90 cE43448", "")
 
-    Ctrl["LblDelay"] := MainGui.AddText("x36 y388 w220", "")
-    Ctrl["SldDelay"] := MainGui.AddSlider("x264 y384 w390 Range20-150 NoTicks", Cfg["ReleaseDelayMs"])
-    Ctrl["ValDelay"] := MainGui.AddText("x668 y388 w90 cE43448", "")
+    Ctrl["LblDelay"] := MainGui.AddText("x36 y422 w220", "")
+    Ctrl["SldDelay"] := MainGui.AddSlider("x264 y418 w430 Range20-150 NoTicks", Cfg["ReleaseDelayMs"])
+    Ctrl["ValDelay"] := MainGui.AddText("x706 y422 w90 cE43448", "")
 
-    Ctrl["LblWheel"] := MainGui.AddText("x36 y430 w220", "")
-    Ctrl["SldWheel"] := MainGui.AddSlider("x264 y426 w390 Range25-120 NoTicks", Cfg["WheelPulseMs"])
-    Ctrl["ValWheel"] := MainGui.AddText("x668 y430 w90 cE43448", "")
+    Ctrl["LblWheel"] := MainGui.AddText("x36 y460 w220", "")
+    Ctrl["SldWheel"] := MainGui.AddSlider("x264 y456 w430 Range25-120 NoTicks", Cfg["WheelPulseMs"])
+    Ctrl["ValWheel"] := MainGui.AddText("x706 y460 w90 cE43448", "")
 
     MainGui.SetFont("s9 Bold cE43448", "Segoe UI")
-    Ctrl["LblPerGameCam"] := MainGui.AddText("x36 y474 w720", "")
+    Ctrl["LblPerGameCam"] := MainGui.AddText("x36 y502 w740", "")
     MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
-    Ctrl["ChkCamDMC4"] := MainGui.AddCheckBox("x36 y500 w170 cF2F4FA", "DMC4 / DMC4SE")
-    Ctrl["ChkCamDMC3"] := MainGui.AddCheckBox("x216 y500 w135 cF2F4FA", "DMC3 (HDC)")
-    Ctrl["ChkCamDMC3H"] := MainGui.AddCheckBox("x360 y500 w195 cF2F4FA", "")
-    Ctrl["ChkCamDMC12"] := MainGui.AddCheckBox("x565 y500 w190 cF2F4FA", "DMC1 / DMC2 (HDC)")
+    Ctrl["ChkCamDMC4"] := MainGui.AddCheckBox("x36 y528 w170 cF2F4FA", "DMC4 / DMC4SE")
+    Ctrl["ChkCamDMC3"] := MainGui.AddCheckBox("x216 y528 w155 cF2F4FA", "DMC3 (HDC/2006)")
+    Ctrl["ChkCamDMC3H"] := MainGui.AddCheckBox("x380 y528 w195 cF2F4FA", "")
+    Ctrl["ChkCamDMC12"] := MainGui.AddCheckBox("x585 y528 w200 cF2F4FA", "DMC1 / DMC2 (HDC)")
 
     MainGui.SetFont("s8.5 Italic cA4AABC", "Segoe UI")
-    Ctrl["LblCamTip"] := MainGui.AddText("x36 y536 w730", "")
+    Ctrl["LblCamTip"] := MainGui.AddText("x36 y564 w760", "")
 
-    for k in ["ChkCamMaster", "ChkLockCursor", "ChkShowToast", "ChkInvertX", "ChkInvertY",
+    for k in ["ChkCamMaster", "ChkPropCam", "ChkLockCursor", "ChkShowToast", "ChkInvertX", "ChkInvertY",
               "ChkCamDMC4", "ChkCamDMC3", "ChkCamDMC3H", "ChkCamDMC12"] {
         Ctrl[k].OnEvent("Click", OnSettingsChanged)
     }
@@ -1133,13 +1403,80 @@ BuildMainGui() {
         Ctrl[k].OnEvent("Change", OnSettingsChanged)
     }
 
-    ; ================= TAB 3: IN-GAME TARGET KEYS =================
+    ; ================= TAB 3: CHARACTERS, TOGGLE HOLD & HOTKEYS =================
     Ctrl["Tabs"].UseTab(3)
+    MainGui.SetFont("s9 Bold cE43448", "Segoe UI")
+    Ctrl["LblAssistHdr"] := MainGui.AddText("x36 y180 w760", "")
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["ChkTglLock"] := MainGui.AddCheckBox("x36 y204 w760 cF2F4FA", "")
+    Ctrl["ChkTglGun"] := MainGui.AddCheckBox("x36 y230 w760 cF2F4FA", "")
+    Ctrl["ChkAutoEsc"] := MainGui.AddCheckBox("x36 y256 w760 cF2F4FA", "")
+
+    MainGui.SetFont("s9 Bold cE43448", "Segoe UI")
+    Ctrl["LblCharHdr"] := MainGui.AddText("x36 y292 w580", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnResetChars"] := MainGui.AddButton("x670 y286 w150 h26", "")
+    Ctrl["BtnResetChars"].OnEvent("Click", OnResetCharsClick)
+
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["ChkCharOvrLock"] := MainGui.AddCheckBox("x36 y318 w340 cF2F4FA", "")
+    Ctrl["ChkCharLockVal"] := MainGui.AddCheckBox("x396 y318 w160 cF2F4FA", "")
+    Ctrl["ChkCharOvrGun"] := MainGui.AddCheckBox("x36 y344 w340 cF2F4FA", "")
+    Ctrl["ChkCharGunVal"] := MainGui.AddCheckBox("x396 y344 w160 cF2F4FA", "")
+    Ctrl["ChkCharSwapLmb"] := MainGui.AddCheckBox("x36 y370 w760 cF2F4FA", "")
+
+    for k in ["ChkTglLock", "ChkTglGun", "ChkAutoEsc", "ChkCharOvrLock", "ChkCharLockVal", "ChkCharOvrGun", "ChkCharGunVal", "ChkCharSwapLmb"] {
+        Ctrl[k].OnEvent("Click", OnAssistOrCharChanged)
+    }
+
+    MainGui.SetFont("s9 Bold cE43448", "Segoe UI")
+    Ctrl["LblHkHdr"] := MainGui.AddText("x36 y412 w600", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnResetHks"] := MainGui.AddButton("x670 y406 w150 h26", "")
+    Ctrl["BtnResetHks"].OnEvent("Click", OnResetHotkeysClick)
+
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["LblHkMod"] := MainGui.AddText("x36 y444 w175", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnHkMod"] := MainGui.AddButton("x216 y440 w120 h26", "")
+    Ctrl["BtnHkMod"].OnEvent("Click", (*) => OnRebindGlobalHkClick("HkToggleMod", T("Enable / Pause Mod", "Activar / Pausar Mod")))
+
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["LblHkPreset"] := MainGui.AddText("x376 y444 w175", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnHkPreset"] := MainGui.AddButton("x556 y440 w120 h26", "")
+    Ctrl["BtnHkPreset"].OnEvent("Click", (*) => OnRebindGlobalHkClick("HkSwitchPreset", T("Switch Preset", "Cambiar Preset")))
+
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["LblHkCam"] := MainGui.AddText("x36 y478 w175", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnHkCam"] := MainGui.AddButton("x216 y474 w120 h26", "")
+    Ctrl["BtnHkCam"].OnEvent("Click", (*) => OnRebindGlobalHkClick("HkToggleCamera", T("Toggle Mouse Camera", "Cámara Ratón")))
+
+    MainGui.SetFont("s9 Norm cF2F4FA", "Segoe UI")
+    Ctrl["LblHkChar"] := MainGui.AddText("x376 y478 w175", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnHkChar"] := MainGui.AddButton("x556 y474 w120 h26", "")
+    Ctrl["BtnHkChar"].OnEvent("Click", (*) => OnRebindGlobalHkClick("HkCycleChar", T("Cycle Character", "Cambiar Personaje")))
+
+    ; Export / Import & GitHub Update Check
+    MainGui.SetFont("s9 Bold cE43448", "Segoe UI")
+    Ctrl["LblToolsHdr"] := MainGui.AddText("x36 y520 w760", "")
+    MainGui.SetFont("s8.5 Bold", "Segoe UI")
+    Ctrl["BtnExport"] := MainGui.AddButton("x36 y546 w175 h30", "")
+    Ctrl["BtnExport"].OnEvent("Click", OnExportIniClick)
+    Ctrl["BtnImport"] := MainGui.AddButton("x222 y546 w175 h30", "")
+    Ctrl["BtnImport"].OnEvent("Click", OnImportIniClick)
+    Ctrl["BtnUpdates"] := MainGui.AddButton("x408 y546 w185 h30", "")
+    Ctrl["BtnUpdates"].OnEvent("Click", OnCheckUpdatesClick)
+
+    ; ================= TAB 4: IN-GAME TARGET KEYS =================
+    Ctrl["Tabs"].UseTab(4)
     MainGui.SetFont("s9 Norm cA4AABC", "Segoe UI")
-    Ctrl["LblGameSel"] := MainGui.AddText("x34 y178 w65", "")
-    Ctrl["DdlGame"] := MainGui.AddDropDownList("x104 y174 w280 Choose1", [
+    Ctrl["LblGameSel"] := MainGui.AddText("x34 y180 w65", "")
+    Ctrl["DdlGame"] := MainGui.AddDropDownList("x104 y176 w290 Choose1", [
         "DMC4 / DMC4SE",
-        "DMC3 (HD Collection)",
+        "DMC3 (HD Collection & 2006)",
         "DMC1 (HD Collection)",
         "DMC2 (HD Collection)",
         "DmC: Devil May Cry (2013)"
@@ -1147,33 +1484,31 @@ BuildMainGui() {
     Ctrl["DdlGame"].OnEvent("Change", OnGameProfileChanged)
 
     MainGui.SetFont("s8.5 Bold", "Segoe UI")
-    Ctrl["BtnResetGames"] := MainGui.AddButton("x626 y173 w160 h26", "")
+    Ctrl["BtnResetGames"] := MainGui.AddButton("x666 y175 w160 h26", "")
     Ctrl["BtnResetGames"].OnEvent("Click", OnResetGamesClick)
 
     MainGui.SetFont("s8.5 Italic cA4AABC", "Segoe UI")
-    Ctrl["LblGameHint"] := MainGui.AddText("x34 y206 w750", "")
+    Ctrl["LblGameHint"] := MainGui.AddText("x34 y208 w780", "")
 
-    ; Two-column layout for all 15 in-game target keys
     idx := 0
     for act in AllGameKeyActions {
         col := (idx < 8) ? 0 : 1
         row := (idx < 8) ? idx : (idx - 8)
-        xBase := (col = 0) ? 34 : 418
-        yRow := 234 + (row * 38)
+        xBase := (col = 0) ? 34 : 434
+        yRow := 236 + (row * 38)
 
         MainGui.SetFont("s8.8 Norm cF2F4FA", "Segoe UI")
-        GameKeyLbls[act] := MainGui.AddText("x" xBase " y" (yRow + 5) " w180", "")
+        GameKeyLbls[act] := MainGui.AddText("x" xBase " y" (yRow + 5) " w190", "")
         MainGui.SetFont("s8.5 Bold", "Segoe UI")
-        gb := MainGui.AddButton("x" (xBase + 186) " y" yRow " w172 h28", "")
+        gb := MainGui.AddButton("x" (xBase + 196) " y" yRow " w180 h28", "")
         gb.OnEvent("Click", MakeRebindGameKeyCb(act))
         GameKeyBtns[act] := gb
         idx += 1
     }
 
     Ctrl["Tabs"].UseTab()
-
     MainGui.SetFont("s8.5 Italic cA4AABC", "Segoe UI")
-    Ctrl["LblFooter"] := MainGui.AddText("x18 y592 w784", "")
+    Ctrl["LblFooter"] := MainGui.AddText("x18 y620 w824", "")
 
     MainGui.OnEvent("Close", (*) => ExitApp())
     MainGui.OnEvent("Size", OnMainGuiSize)
@@ -1187,6 +1522,13 @@ MakeRebindGameKeyCb(act) {
     return (*) => OnRebindGameKeyClick(act)
 }
 
+OnCharDropdownChanged(*) {
+    global Ctrl, CharacterList
+    v := Ctrl["DdlChar"].Value
+    if (v >= 1 && v <= CharacterList.Length)
+        SetCharacter(CharacterList[v], false)
+}
+
 OnResetPresetClick(*) {
     global Cfg
     ResetPresetToDefault(Cfg["Preset"])
@@ -1195,10 +1537,55 @@ OnResetPresetClick(*) {
     RefreshBindingsUi()
 }
 
+OnResetCharsClick(*) {
+    ResetCharactersToDefault()
+    RebuildDynamicHotkeys()
+    SaveConfig()
+    RefreshUi()
+}
+
+OnResetHotkeysClick(*) {
+    global Cfg
+    Cfg["HkToggleMod"] := "F1"
+    Cfg["HkSwitchPreset"] := "F2"
+    Cfg["HkToggleCamera"] := "F3"
+    Cfg["HkCycleChar"] := "F4"
+    RebuildGlobalHotkeys()
+    SaveConfig()
+    BuildTrayMenu()
+    RefreshUi()
+}
+
 OnResetGamesClick(*) {
     ResetAllGameTargetsToDefault()
     SaveConfig()
     RefreshGameKeysUi()
+}
+
+OnExportIniClick(*) {
+    dest := FileSelect("S16", A_ScriptDir "\dmc_kbm_profile.ini", T("Export Profile (.ini)", "Exportar Perfil (.ini)"), "INI Files (*.ini)")
+    if (dest != "") {
+        SaveConfig(dest)
+        MsgBox(T("Profile exported to:`n", "Perfil exportado en:`n") dest, "DMC KBM Mod", 64)
+    }
+}
+
+OnImportIniClick(*) {
+    src := FileSelect(3, A_ScriptDir, T("Import Profile (.ini)", "Importar Perfil (.ini)"), "INI Files (*.ini)")
+    if (src != "" && FileExist(src)) {
+        LoadConfig(src)
+        ResolveLanguage()
+        RebuildGlobalHotkeys()
+        RebuildDynamicHotkeys()
+        SaveConfig()
+        BuildTrayMenu()
+        RefreshUi()
+        MsgBox(T("Profile imported successfully!", "¡Perfil importado correctamente!"), "DMC KBM Mod", 64)
+    }
+}
+
+OnCheckUpdatesClick(*) {
+    Run("https://github.com/aanderdc/dmc-kbm-mod/releases/latest")
 }
 
 OnGameProfileChanged(*) {
@@ -1218,6 +1605,7 @@ OnMainGuiSize(guiObj, minMax, w, h) {
 OnSettingsChanged(*) {
     global Cfg, Ctrl
     Cfg["MouseCameraMaster"] := Ctrl["ChkCamMaster"].Value
+    Cfg["ProportionalCamera"] := Ctrl["ChkPropCam"].Value
     Cfg["LockCursor"] := Ctrl["ChkLockCursor"].Value
     Cfg["ShowToast"] := Ctrl["ChkShowToast"].Value
     Cfg["InvertX"] := Ctrl["ChkInvertX"].Value
@@ -1236,16 +1624,37 @@ OnSettingsChanged(*) {
     RefreshCameraValuesOnly()
 }
 
+OnAssistOrCharChanged(*) {
+    global Cfg, Ctrl, CharProfiles
+    Cfg["ToggleLockOn"] := Ctrl["ChkTglLock"].Value
+    Cfg["ToggleGunHold"] := Ctrl["ChkTglGun"].Value
+    Cfg["AutoPauseOnEsc"] := Ctrl["ChkAutoEsc"].Value
+
+    cp := CharProfiles[Cfg["Character"]]
+    cp["OvrLock"] := Ctrl["ChkCharOvrLock"].Value
+    cp["LockVal"] := Ctrl["ChkCharLockVal"].Value
+    cp["OvrGun"] := Ctrl["ChkCharOvrGun"].Value
+    cp["GunVal"] := Ctrl["ChkCharGunVal"].Value
+    cp["SwapLmb"] := Ctrl["ChkCharSwapLmb"].Value
+
+    Ctrl["ChkCharLockVal"].Enabled := (cp["OvrLock"] = 1)
+    Ctrl["ChkCharGunVal"].Enabled := (cp["OvrGun"] = 1)
+
+    RebuildGlobalHotkeys()
+    RebuildDynamicHotkeys()
+    SaveConfig()
+}
+
 RefreshStatusOnly() {
     global Cfg, Ctrl, ActiveGameId
     if !Cfg["Enabled"] {
-        Ctrl["LblStatus"].Text := T("● PAUSED — Press F1 to resume", "● PAUSADO — Pulsa F1 para reactivar")
+        Ctrl["LblStatus"].Text := T("● PAUSED — Press ", "● PAUSADO — Pulsa ") Cfg["HkToggleMod"] T(" to resume", " para reactivar")
     } else if (ActiveGameId != "") {
         Ctrl["LblStatus"].Text := T("● ACTIVE in game profile: ", "● ACTIVO en perfil: ") ActiveGameId
     } else {
         Ctrl["LblStatus"].Text := T(
-            "● Waiting — Launch DMC4/SE, DMC HD Collection (DMC1/2/3) or DmC (2013)",
-            "● En espera — Abre DMC4/SE, DMC HD Collection (DMC1/2/3) o DmC (2013)"
+            "● Waiting — Launch DMC4/SE, DMC HD Collection (DMC1/2/3), DMC3 (2006) or DmC",
+            "● En espera — Abre DMC4/SE, DMC HD Collection (DMC1/2/3), DMC3 (2006) o DmC"
         )
     }
 }
@@ -1280,39 +1689,46 @@ RefreshGameKeysUi() {
 }
 
 RefreshUi() {
-    global Cfg, Ctrl, CurLang
+    global Cfg, Ctrl, CurLang, CharacterList, CharProfiles
     Ctrl["BtnLang"].Text := (CurLang = "es") ? "ES / EN" : "EN / ES"
     Ctrl["BtnAdmin"].Text := T("Run Admin", "Modo Admin")
-    Ctrl["BtnToggle"].Text := Cfg["Enabled"] ? "MOD: ON (F1)" : "MOD: OFF (F1)"
+    Ctrl["BtnToggle"].Text := (Cfg["Enabled"] ? "MOD: ON" : "MOD: OFF") " (" Cfg["HkToggleMod"] ")"
 
-    Ctrl["LblSwitch"].Text := T(
-        "CONTROL PRESET (In-game hotkeys: F1 Enable/Pause | F2 Switch Preset | F3 Mouse Camera)",
-        "ESQUEMA DE CONTROLES (Atajos en juego: F1 Activar/Pausar | F2 Cambiar Esquema | F3 Cámara Ratón)"
-    )
+    Ctrl["LblSwitch"].Text := T("CONTROL PRESET (", "ESQUEMA DE CONTROLES (") Cfg["HkSwitchPreset"] ")"
+    Ctrl["LblCharTop"].Text := T("CHARACTER (", "PERSONAJE (") Cfg["HkCycleChar"] ")"
 
     markDmc5 := (Cfg["Preset"] = "DMC5") ? "✓ " : ""
     markClassic := (Cfg["Preset"] = "Classic") ? "✓ " : ""
-    Ctrl["BtnDmc5"].Text := markDmc5 T("DMC5 Style (LMB Sword · RMB Style)", "Estilo DMC5 (LMB Espada · RMB Estilo)")
-    Ctrl["BtnClassic"].Text := markClassic T("Classic Style (LMB Sword · RMB Gun)", "Estilo Clásico (LMB Espada · RMB Pistola)")
+    Ctrl["BtnDmc5"].Text := markDmc5 T("DMC5 (LMB Sword · RMB Style)", "DMC5 (LMB Espada · RMB Estilo)")
+    Ctrl["BtnClassic"].Text := markClassic T("Classic (LMB Sword · RMB Gun)", "Clásico (LMB Espada · RMB Pistola)")
+
+    for i, ch in CharacterList {
+        if (ch = Cfg["Character"]) {
+            Ctrl["DdlChar"].Value := i
+            break
+        }
+    }
+    Ctrl["LblCharHintTop"].Text := GetCharHint(Cfg["Character"])
 
     Ctrl["LblBindHint"].Text := T(
-        "Click any button below to rebind (mouse, wheel, or keyboard). Changes apply immediately.",
-        "Haz clic en cualquier botón para reasignar (ratón, rueda o teclado). Se aplica al instante."
+        "Click any button to rebind (mouse, wheel, or keyboard). Duplicate keys clear automatically.",
+        "Haz clic en un botón para reasignar (ratón, rueda o teclado). Los duplicados se limpian solos."
     )
     Ctrl["BtnResetPreset"].Text := T("Reset preset", "Restaurar preset")
     Ctrl["LblColAct"].Text := T("ACTION", "ACCIÓN")
     Ctrl["LblColPri"].Text := T("PRIMARY INPUT", "ENTRADA PRINCIPAL")
     Ctrl["LblColSec"].Text := T("SECONDARY INPUT", "ENTRADA SECUNDARIA")
     Ctrl["LblBindNote"].Text := T(
-        "Movement (W, A, S, D) and Dante Styles (1-4) pass natively to the game. All edits save to dmc_kbm_ahk.ini.",
-        "Movimiento (W, A, S, D) y Estilos de Dante (1-4) pasan nativamente al juego. Todo se guarda en dmc_kbm_ahk.ini."
+        "Movement (W, A, S, D) and Dante Styles (1-4) pass natively. Alt+Tab / Alt+F4 are always protected.",
+        "Movimiento (W, A, S, D) y Estilos de Dante (1-4) pasan nativamente. Alt+Tab / Alt+F4 siempre protegidos."
     )
 
-    Ctrl["ChkCamMaster"].Text := T("Enable Mouse Camera (F3)", "Activar Cámara Ratón (F3)")
-    Ctrl["ChkLockCursor"].Text := T("Confine cursor inside game window", "Confinar cursor en la ventana del juego")
-    Ctrl["ChkShowToast"].Text := T("Show floating HUD toast on toggle", "Mostrar aviso flotante al cambiar")
-    Ctrl["ChkInvertX"].Text := T("Invert X axis", "Invertir eje X")
-    Ctrl["ChkInvertY"].Text := T("Invert Y axis", "Invertir eje Y")
+    Ctrl["ChkCamMaster"].Text := T("Enable Mouse Camera (", "Activar Cámara Ratón (") Cfg["HkToggleCamera"] ")"
+    Ctrl["ChkPropCam"].Text := T("Proportional variable-speed camera (finer slow turns)", "Cámara proporcional velocidad variable (giro fino)")
+    Ctrl["ChkLockCursor"].Text := T("Confine cursor inside game window", "Confinar cursor dentro de la ventana del juego")
+    Ctrl["ChkShowToast"].Text := T("Show floating HUD toast on toggle/switch", "Mostrar aviso flotante al cambiar")
+    Ctrl["ChkInvertX"].Text := T("Invert X", "Invertir X")
+    Ctrl["ChkInvertY"].Text := T("Invert Y", "Invertir Y")
     Ctrl["LblSensX"].Text := T("Horizontal Sensitivity (X):", "Sensibilidad Horizontal (X):")
     Ctrl["LblSensY"].Text := T("Vertical Sensitivity (Y):", "Sensibilidad Vertical (Y):")
     Ctrl["LblDeadzone"].Text := T("Mouse Deadzone:", "Zona Muerta del Ratón:")
@@ -1321,11 +1737,12 @@ RefreshUi() {
     Ctrl["LblPerGameCam"].Text := T("PER-GAME MOUSE CAMERA", "CÁMARA POR RATÓN SEGÚN JUEGO")
     Ctrl["ChkCamDMC3H"].Text := T("DMC3 Horizontal-Only", "DMC3 Solo Horizontal")
     Ctrl["LblCamTip"].Text := T(
-        "Note: DmC (2013) already has native PC mouse camera, so mod camera stays off for it by default.",
-        "Nota: DmC (2013) ya tiene cámara nativa por ratón en PC, por eso la cámara del mod está desactivada ahí por defecto."
+        "Tip: DmC (2013) already has native PC mouse camera, so mod camera is off for it by default.",
+        "Consejo: DmC (2013) ya tiene cámara nativa por ratón, por eso la cámara del mod está apagada ahí."
     )
 
     Ctrl["ChkCamMaster"].Value := Cfg["MouseCameraMaster"]
+    Ctrl["ChkPropCam"].Value := Cfg["ProportionalCamera"]
     Ctrl["ChkLockCursor"].Value := Cfg["LockCursor"]
     Ctrl["ChkShowToast"].Value := Cfg["ShowToast"]
     Ctrl["ChkInvertX"].Value := Cfg["InvertX"]
@@ -1335,16 +1752,59 @@ RefreshUi() {
     Ctrl["ChkCamDMC3H"].Value := Cfg["CamDMC3HorizOnly"]
     Ctrl["ChkCamDMC12"].Value := Cfg["CamDMC1"]
 
+    Ctrl["LblAssistHdr"].Text := T("GLOBAL TOGGLE HOLD & QUALITY OF LIFE", "MODO TOGGLE HOLD Y COMODIDAD (GLOBAL)")
+    Ctrl["ChkTglLock"].Text := T("Toggle Lock-On (tap once to hold Lock-On, tap again to release)", "Toggle Lock-On (un toque mantiene Lock-On, otro lo suelta)")
+    Ctrl["ChkTglGun"].Text := T("Toggle Gun Hold (tap once to charge Blue Rose / Summoned Swords, tap again to fire)", "Toggle Pistola (un toque carga Blue Rose / Espadas Invocadas, otro dispara)")
+    Ctrl["ChkAutoEsc"].Text := T("Auto-pause / resume mod when pressing Esc in-game", "Auto-pausar / reanudar el mod al pulsar Esc en partida")
+
+    Ctrl["ChkTglLock"].Value := Cfg["ToggleLockOn"]
+    Ctrl["ChkTglGun"].Value := Cfg["ToggleGunHold"]
+    Ctrl["ChkAutoEsc"].Value := Cfg["AutoPauseOnEsc"]
+
+    cp := CharProfiles[Cfg["Character"]]
+    Ctrl["LblCharHdr"].Text := T("ACTIVE CHARACTER OVERRIDES — ", "AJUSTES DEL PERSONAJE ACTIVO — ") GetCharLabel(Cfg["Character"])
+    Ctrl["BtnResetChars"].Text := T("Reset characters", "Restaurar personajes")
+    Ctrl["ChkCharOvrLock"].Text := T("Override Toggle Lock-On:", "Anular Toggle Lock-On:")
+    Ctrl["ChkCharLockVal"].Text := T("Enabled", "Activado")
+    Ctrl["ChkCharOvrGun"].Text := T("Override Toggle Gun Hold:", "Anular Toggle Pistola:")
+    Ctrl["ChkCharGunVal"].Text := T("Enabled", "Activado")
+    Ctrl["ChkCharSwapLmb"].Text := T("Swap Melee & Gun inputs (ideal for Lady)", "Intercambiar Espada y Pistola (ideal para Lady)")
+
+    Ctrl["ChkCharOvrLock"].Value := cp["OvrLock"]
+    Ctrl["ChkCharLockVal"].Value := cp["LockVal"]
+    Ctrl["ChkCharLockVal"].Enabled := (cp["OvrLock"] = 1)
+    Ctrl["ChkCharOvrGun"].Value := cp["OvrGun"]
+    Ctrl["ChkCharGunVal"].Value := cp["GunVal"]
+    Ctrl["ChkCharGunVal"].Enabled := (cp["OvrGun"] = 1)
+    Ctrl["ChkCharSwapLmb"].Value := cp["SwapLmb"]
+
+    Ctrl["LblHkHdr"].Text := T("GLOBAL HOTKEYS (Avoid conflicts with dmc4_hook / DDMK)", "ATAJOS GLOBALES (Evita conflictos con dmc4_hook / DDMK)")
+    Ctrl["BtnResetHks"].Text := T("Reset hotkeys", "Restaurar atajos")
+    Ctrl["LblHkMod"].Text := T("Enable / Pause Mod:", "Activar / Pausar Mod:")
+    Ctrl["LblHkPreset"].Text := T("Switch DMC5 / Classic:", "Cambiar DMC5 / Clásico:")
+    Ctrl["LblHkCam"].Text := T("Toggle Mouse Camera:", "Cámara Ratón:")
+    Ctrl["LblHkChar"].Text := T("Cycle Character:", "Cambiar Personaje:")
+
+    Ctrl["BtnHkMod"].Text := GetKeyDisplayLabel(Cfg["HkToggleMod"])
+    Ctrl["BtnHkPreset"].Text := GetKeyDisplayLabel(Cfg["HkSwitchPreset"])
+    Ctrl["BtnHkCam"].Text := GetKeyDisplayLabel(Cfg["HkToggleCamera"])
+    Ctrl["BtnHkChar"].Text := GetKeyDisplayLabel(Cfg["HkCycleChar"])
+
+    Ctrl["LblToolsHdr"].Text := T("PROFILES & UPDATES", "PERFILES Y ACTUALIZACIONES")
+    Ctrl["BtnExport"].Text := T("Export Profile (.ini)", "Exportar Perfil (.ini)")
+    Ctrl["BtnImport"].Text := T("Import Profile (.ini)", "Importar Perfil (.ini)")
+    Ctrl["BtnUpdates"].Text := T("Check GitHub Releases", "Ver Releases en GitHub")
+
     Ctrl["LblGameSel"].Text := T("Game:", "Juego:")
     Ctrl["BtnResetGames"].Text := T("Reset game keys", "Restaurar teclas")
     Ctrl["LblGameHint"].Text := T(
-        "Only change these if you modified the keyboard controls inside the game's own Options menu:",
-        "Solo cambia estas teclas si modificaste los controles dentro del propio menú de Opciones del juego:"
+        "Only change these if you modified keyboard controls inside the game's own Options menu:",
+        "Solo cambia estas teclas si modificaste los controles dentro de Opciones del juego:"
     )
 
     Ctrl["LblFooter"].Text := T(
-        "Minimize to send to System Tray. Config file: dmc_kbm_ahk.ini  |  github.com/aanderdc/dmc-kbm-mod",
-        "Minimiza para enviar a la bandeja del sistema. Config: dmc_kbm_ahk.ini  |  github.com/aanderdc/dmc-kbm-mod"
+        "Minimize to send to System Tray. Config: dmc_kbm_ahk.ini  |  github.com/aanderdc/dmc-kbm-mod",
+        "Minimiza para ocultar en la bandeja del sistema. Config: dmc_kbm_ahk.ini  |  github.com/aanderdc/dmc-kbm-mod"
     )
 
     RefreshBindingsUi()
@@ -1354,17 +1814,18 @@ RefreshUi() {
 }
 
 BuildTrayMenu() {
-    global MainGui
+    global MainGui, Cfg, AppVersion
     A_TrayMenu.Delete()
     A_TrayMenu.Add(T("Open Window", "Abrir Ventana"), (*) => MainGui.Show())
     A_TrayMenu.Add()
-    A_TrayMenu.Add(T("Enable / Pause Mod (F1)", "Activar / Pausar Mod (F1)"), (*) => ToggleModEnabled(true))
-    A_TrayMenu.Add(T("Switch Preset DMC5 / Classic (F2)", "Cambiar Estilo DMC5 / Clásico (F2)"), (*) => TogglePreset(true))
-    A_TrayMenu.Add(T("Toggle Mouse Camera (F3)", "Activar / Desactivar Cámara Ratón (F3)"), (*) => ToggleMouseCamera(true))
+    A_TrayMenu.Add(T("Enable / Pause Mod (", "Activar / Pausar Mod (") Cfg["HkToggleMod"] ")", (*) => ToggleModEnabled(true))
+    A_TrayMenu.Add(T("Switch Preset (", "Cambiar Estilo (") Cfg["HkSwitchPreset"] ")", (*) => TogglePreset(true))
+    A_TrayMenu.Add(T("Cycle Character (", "Cambiar Personaje (") Cfg["HkCycleChar"] ")", (*) => CycleCharacter(true))
+    A_TrayMenu.Add(T("Toggle Mouse Camera (", "Cámara Ratón (") Cfg["HkToggleCamera"] ")", (*) => ToggleMouseCamera(true))
     A_TrayMenu.Add()
     A_TrayMenu.Add(T("Exit", "Salir"), (*) => ExitApp())
     A_TrayMenu.Default := T("Open Window", "Abrir Ventana")
-    A_IconTip := "DMC KBM Mod v1.2.0 (AHK v2)"
+    A_IconTip := "DMC KBM Mod v" AppVersion " (AHK v2)"
 }
 
 RestartAsAdmin(*) {

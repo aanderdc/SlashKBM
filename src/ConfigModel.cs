@@ -12,6 +12,16 @@ namespace DmcKbmMod
         ClassicStyle = 1
     }
 
+    public enum CharacterType
+    {
+        Default = 0,
+        Nero = 1,
+        Dante = 2,
+        Vergil = 3,
+        Lady = 4,
+        Trish = 5
+    }
+
     public enum GameAction
     {
         Melee,
@@ -35,7 +45,6 @@ namespace DmcKbmMod
     {
         None = 0,
 
-        // Mouse virtual codes (custom negative/high range outside Win32 VK 0..255)
         MouseLeft = 1001,
         MouseRight = 1002,
         MouseMiddle = 1003,
@@ -44,10 +53,11 @@ namespace DmcKbmMod
         MouseWheelUp = 1006,
         MouseWheelDown = 1007,
 
-        // Keyboard virtual keys (Win32 VK codes)
         Backspace = 0x08,
         Tab = 0x09,
         Enter = 0x0D,
+        Pause = 0x13,
+        CapsLock = 0x14,
         Escape = 0x1B,
         Space = 0x20,
         PageUp = 0x21,
@@ -103,6 +113,21 @@ namespace DmcKbmMod
         }
     }
 
+    public class CharacterSettings
+    {
+        public CharacterType Character { get; set; }
+        public bool OverrideToggleLockOn { get; set; }
+        public bool ToggleLockOn { get; set; }
+        public bool OverrideToggleGunHold { get; set; }
+        public bool ToggleGunHold { get; set; }
+        public bool SwapLmbGunAndMelee { get; set; } // Handy for Lady
+
+        public CharacterSettings(CharacterType ch)
+        {
+            Character = ch;
+        }
+    }
+
     public class GameProfile
     {
         public string Id { get; set; }
@@ -123,13 +148,23 @@ namespace DmcKbmMod
 
     public class ModConfig
     {
+        public const string CurrentVersion = "1.3.0";
+
         public string Language { get; set; }
         public PresetType ActivePreset { get; set; }
+        public CharacterType ActiveCharacter { get; set; }
         public bool StartEnabled { get; set; }
         public bool ShowOverlayToast { get; set; }
         public bool LockCursorToGame { get; set; }
         public bool MouseCameraMasterEnabled { get; set; }
+        public bool ProportionalCamera { get; set; }
 
+        // Global Assist / QoL options
+        public bool ToggleLockOn { get; set; }
+        public bool ToggleGunHold { get; set; }
+        public bool AutoPauseOnEsc { get; set; }
+
+        // Mouse camera tuning
         public double MouseSensitivityX { get; set; }
         public double MouseSensitivityY { get; set; }
         public int MouseDeadzone { get; set; }
@@ -138,22 +173,31 @@ namespace DmcKbmMod
         public bool InvertCameraX { get; set; }
         public bool InvertCameraY { get; set; }
 
+        // Configurable Global Hotkeys (prevents conflicts with dmc4_hook / DDMK)
         public InputCode HotkeyToggleMod { get; set; }
         public InputCode HotkeySwitchPreset { get; set; }
         public InputCode HotkeyToggleCamera { get; set; }
+        public InputCode HotkeyCycleCharacter { get; set; }
 
         public Dictionary<GameAction, ActionBinding> Dmc5Preset { get; set; }
         public Dictionary<GameAction, ActionBinding> ClassicPreset { get; set; }
+        public Dictionary<CharacterType, CharacterSettings> Characters { get; set; }
         public List<GameProfile> Games { get; set; }
 
         public ModConfig()
         {
             Language = "auto";
             ActivePreset = PresetType.Dmc5Style;
+            ActiveCharacter = CharacterType.Default;
             StartEnabled = true;
             ShowOverlayToast = true;
             LockCursorToGame = true;
             MouseCameraMasterEnabled = true;
+            ProportionalCamera = false;
+
+            ToggleLockOn = false;
+            ToggleGunHold = false;
+            AutoPauseOnEsc = false;
 
             MouseSensitivityX = 1.0;
             MouseSensitivityY = 0.85;
@@ -166,9 +210,11 @@ namespace DmcKbmMod
             HotkeyToggleMod = InputCode.F1;
             HotkeySwitchPreset = InputCode.F2;
             HotkeyToggleCamera = InputCode.F3;
+            HotkeyCycleCharacter = InputCode.F4;
 
             Dmc5Preset = CreateDefaultDmc5Preset();
             ClassicPreset = CreateDefaultClassicPreset();
+            Characters = CreateDefaultCharacters();
             Games = CreateDefaultGames();
         }
 
@@ -177,10 +223,54 @@ namespace DmcKbmMod
             return preset == PresetType.Dmc5Style ? Dmc5Preset : ClassicPreset;
         }
 
+        public bool GetEffectiveToggleLockOn()
+        {
+            CharacterSettings cs;
+            if (Characters.TryGetValue(ActiveCharacter, out cs) && cs.OverrideToggleLockOn)
+                return cs.ToggleLockOn;
+            return ToggleLockOn;
+        }
+
+        public bool GetEffectiveToggleGunHold()
+        {
+            CharacterSettings cs;
+            if (Characters.TryGetValue(ActiveCharacter, out cs) && cs.OverrideToggleGunHold)
+                return cs.ToggleGunHold;
+            return ToggleGunHold;
+        }
+
+        public bool GetEffectiveSwapGunMelee()
+        {
+            CharacterSettings cs;
+            if (Characters.TryGetValue(ActiveCharacter, out cs))
+                return cs.SwapLmbGunAndMelee;
+            return false;
+        }
+
+        public bool IsReservedGlobalHotkey(InputCode code)
+        {
+            if (code == InputCode.None) return false;
+            return code == HotkeyToggleMod ||
+                   code == HotkeySwitchPreset ||
+                   code == HotkeyToggleCamera ||
+                   code == HotkeyCycleCharacter;
+        }
+
+        public static Dictionary<CharacterType, CharacterSettings> CreateDefaultCharacters()
+        {
+            return new Dictionary<CharacterType, CharacterSettings>
+            {
+                { CharacterType.Default, new CharacterSettings(CharacterType.Default) },
+                { CharacterType.Nero, new CharacterSettings(CharacterType.Nero) { OverrideToggleGunHold = true, ToggleGunHold = true } },
+                { CharacterType.Dante, new CharacterSettings(CharacterType.Dante) { OverrideToggleGunHold = true, ToggleGunHold = false } },
+                { CharacterType.Vergil, new CharacterSettings(CharacterType.Vergil) { OverrideToggleGunHold = true, ToggleGunHold = true } },
+                { CharacterType.Lady, new CharacterSettings(CharacterType.Lady) { SwapLmbGunAndMelee = true } },
+                { CharacterType.Trish, new CharacterSettings(CharacterType.Trish) }
+            };
+        }
+
         public static Dictionary<GameAction, ActionBinding> CreateDefaultDmc5Preset()
         {
-            // Inspired by DMC5 PC native KBM layout:
-            // LMB = Melee, RMB = Style/Buster, MMB / Mouse4 / E = Gun, Space = Jump, LShift = Lock-On
             return new Dictionary<GameAction, ActionBinding>
             {
                 { GameAction.Melee, new ActionBinding(InputCode.MouseLeft, InputCode.None) },
@@ -199,8 +289,6 @@ namespace DmcKbmMod
 
         public static Dictionary<GameAction, ActionBinding> CreateDefaultClassicPreset()
         {
-            // Classic Action KBM layout:
-            // LMB = Melee, RMB = Gun, Mouse4 / MMB = Style/Buster, Space = Jump, LShift = Lock-On
             return new Dictionary<GameAction, ActionBinding>
             {
                 { GameAction.Melee, new ActionBinding(InputCode.MouseLeft, InputCode.None) },
@@ -219,7 +307,6 @@ namespace DmcKbmMod
 
         public static List<GameProfile> CreateDefaultGames()
         {
-            // Default PC keyboard bindings for each Capcom release:
             var dmc4 = new GameProfile
             {
                 Id = "DMC4",
@@ -254,24 +341,17 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc3" },
                 EnableMouseCamera = true,
                 HorizontalOnlyCamera = true,
-                GameKeys = new Dictionary<GameAction, InputCode>
-                {
-                    { GameAction.Melee, InputCode.I },
-                    { GameAction.Gun, InputCode.J },
-                    { GameAction.Jump, InputCode.K },
-                    { GameAction.StyleOrBuster, InputCode.L },
-                    { GameAction.LockOn, InputCode.Space },
-                    { GameAction.DevilTrigger, InputCode.F },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },
-                    { GameAction.ChangeSword, InputCode.E },
-                    { GameAction.CameraReset, InputCode.C },
-                    { GameAction.ChangeTarget, InputCode.O },
-                    { GameAction.Taunt, InputCode.M },
-                    { GameAction.CameraUp, InputCode.Up },
-                    { GameAction.CameraDown, InputCode.Down },
-                    { GameAction.CameraLeft, InputCode.Left },
-                    { GameAction.CameraRight, InputCode.Right }
-                }
+                GameKeys = CreateDefaultHdcKeys()
+            };
+
+            var dmc3Old = new GameProfile
+            {
+                Id = "DMC3_2006",
+                DisplayName = "Devil May Cry 3 SE (2006 PC)",
+                ProcessNames = new List<string> { "dmc3se" },
+                EnableMouseCamera = true,
+                HorizontalOnlyCamera = true,
+                GameKeys = CreateDefaultHdcKeys()
             };
 
             var dmc1 = new GameProfile
@@ -281,24 +361,7 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc1" },
                 EnableMouseCamera = false,
                 HorizontalOnlyCamera = true,
-                GameKeys = new Dictionary<GameAction, InputCode>
-                {
-                    { GameAction.Melee, InputCode.I },
-                    { GameAction.Gun, InputCode.J },
-                    { GameAction.Jump, InputCode.K },
-                    { GameAction.StyleOrBuster, InputCode.L },
-                    { GameAction.LockOn, InputCode.Space },
-                    { GameAction.DevilTrigger, InputCode.F },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },
-                    { GameAction.ChangeSword, InputCode.E },
-                    { GameAction.CameraReset, InputCode.C },
-                    { GameAction.ChangeTarget, InputCode.O },
-                    { GameAction.Taunt, InputCode.M },
-                    { GameAction.CameraUp, InputCode.Up },
-                    { GameAction.CameraDown, InputCode.Down },
-                    { GameAction.CameraLeft, InputCode.Left },
-                    { GameAction.CameraRight, InputCode.Right }
-                }
+                GameKeys = CreateDefaultHdcKeys()
             };
 
             var dmc2 = new GameProfile
@@ -308,24 +371,7 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc2" },
                 EnableMouseCamera = false,
                 HorizontalOnlyCamera = true,
-                GameKeys = new Dictionary<GameAction, InputCode>
-                {
-                    { GameAction.Melee, InputCode.I },
-                    { GameAction.Gun, InputCode.J },
-                    { GameAction.Jump, InputCode.K },
-                    { GameAction.StyleOrBuster, InputCode.L },
-                    { GameAction.LockOn, InputCode.Space },
-                    { GameAction.DevilTrigger, InputCode.F },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },
-                    { GameAction.ChangeSword, InputCode.E },
-                    { GameAction.CameraReset, InputCode.C },
-                    { GameAction.ChangeTarget, InputCode.O },
-                    { GameAction.Taunt, InputCode.M },
-                    { GameAction.CameraUp, InputCode.Up },
-                    { GameAction.CameraDown, InputCode.Down },
-                    { GameAction.CameraLeft, InputCode.Left },
-                    { GameAction.CameraRight, InputCode.Right }
-                }
+                GameKeys = CreateDefaultHdcKeys()
             };
 
             var dmcReboot = new GameProfile
@@ -333,18 +379,18 @@ namespace DmcKbmMod
                 Id = "DmC",
                 DisplayName = "DmC: Devil May Cry (2013)",
                 ProcessNames = new List<string> { "DMC-DevilMayCry" },
-                EnableMouseCamera = false, // DmC (2013) has native PC mouse camera
+                EnableMouseCamera = false,
                 HorizontalOnlyCamera = false,
                 GameKeys = new Dictionary<GameAction, InputCode>
                 {
                     { GameAction.Melee, InputCode.MouseLeft },
                     { GameAction.Gun, InputCode.MouseRight },
-                    { GameAction.StyleOrBuster, InputCode.F },          // Special / Launch / Pull
+                    { GameAction.StyleOrBuster, InputCode.F },
                     { GameAction.Jump, InputCode.Space },
-                    { GameAction.LockOn, InputCode.LShift },            // Evade / Dodge in DmC
+                    { GameAction.LockOn, InputCode.LShift },
                     { GameAction.DevilTrigger, InputCode.V },
-                    { GameAction.ChangeGunOrExceed, InputCode.Q },      // Angel Mode
-                    { GameAction.ChangeSword, InputCode.E },            // Demon Mode
+                    { GameAction.ChangeGunOrExceed, InputCode.Q },
+                    { GameAction.ChangeSword, InputCode.E },
                     { GameAction.CameraReset, InputCode.C },
                     { GameAction.ChangeTarget, InputCode.Tab },
                     { GameAction.Taunt, InputCode.T },
@@ -355,7 +401,29 @@ namespace DmcKbmMod
                 }
             };
 
-            return new List<GameProfile> { dmc4, dmc3, dmc1, dmc2, dmcReboot };
+            return new List<GameProfile> { dmc4, dmc3, dmc3Old, dmc1, dmc2, dmcReboot };
+        }
+
+        private static Dictionary<GameAction, InputCode> CreateDefaultHdcKeys()
+        {
+            return new Dictionary<GameAction, InputCode>
+            {
+                { GameAction.Melee, InputCode.I },
+                { GameAction.Gun, InputCode.J },
+                { GameAction.Jump, InputCode.K },
+                { GameAction.StyleOrBuster, InputCode.L },
+                { GameAction.LockOn, InputCode.Space },
+                { GameAction.DevilTrigger, InputCode.F },
+                { GameAction.ChangeGunOrExceed, InputCode.Q },
+                { GameAction.ChangeSword, InputCode.E },
+                { GameAction.CameraReset, InputCode.C },
+                { GameAction.ChangeTarget, InputCode.O },
+                { GameAction.Taunt, InputCode.M },
+                { GameAction.CameraUp, InputCode.Up },
+                { GameAction.CameraDown, InputCode.Down },
+                { GameAction.CameraLeft, InputCode.Left },
+                { GameAction.CameraRight, InputCode.Right }
+            };
         }
 
         public static string GetActionLabel(GameAction action)
@@ -382,7 +450,6 @@ namespace DmcKbmMod
 
         public static InputCode FromVirtualKey(uint vk)
         {
-            // Normalize generic Shift/Ctrl/Alt to left variant if needed
             if (vk == 0x10) vk = 0xA0;
             if (vk == 0x11) vk = 0xA2;
             if (vk == 0x12) vk = 0xA4;
@@ -425,23 +492,39 @@ namespace DmcKbmMod
             GameAction.CameraRight
         };
 
+        public static readonly CharacterType[] AllCharacters = new[]
+        {
+            CharacterType.Default,
+            CharacterType.Nero,
+            CharacterType.Dante,
+            CharacterType.Vergil,
+            CharacterType.Lady,
+            CharacterType.Trish
+        };
+
         public void Save(string path)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("; DMC KBM Mod - Configuration file / Archivo de configuracion");
+            sb.AppendLine("; DMC KBM Mod v" + CurrentVersion + " - Configuration file / Archivo de configuracion");
             sb.AppendLine("; Edit manually or via the app UI. Language: auto, en, es");
             sb.AppendLine();
 
             sb.AppendLine("[General]");
             sb.AppendLine("Language=" + (string.IsNullOrEmpty(Language) ? "auto" : Language));
             sb.AppendLine("ActivePreset=" + ActivePreset);
+            sb.AppendLine("ActiveCharacter=" + ActiveCharacter);
             sb.AppendLine("StartEnabled=" + StartEnabled);
             sb.AppendLine("ShowOverlayToast=" + ShowOverlayToast);
             sb.AppendLine("LockCursorToGame=" + LockCursorToGame);
             sb.AppendLine("MouseCameraMasterEnabled=" + MouseCameraMasterEnabled);
+            sb.AppendLine("ProportionalCamera=" + ProportionalCamera);
+            sb.AppendLine("ToggleLockOn=" + ToggleLockOn);
+            sb.AppendLine("ToggleGunHold=" + ToggleGunHold);
+            sb.AppendLine("AutoPauseOnEsc=" + AutoPauseOnEsc);
             sb.AppendLine("HotkeyToggleMod=" + HotkeyToggleMod);
             sb.AppendLine("HotkeySwitchPreset=" + HotkeySwitchPreset);
             sb.AppendLine("HotkeyToggleCamera=" + HotkeyToggleCamera);
+            sb.AppendLine("HotkeyCycleCharacter=" + HotkeyCycleCharacter);
             sb.AppendLine();
 
             sb.AppendLine("[Camera]");
@@ -456,6 +539,19 @@ namespace DmcKbmMod
 
             WritePresetSection(sb, "Preset.Dmc5Style", Dmc5Preset);
             WritePresetSection(sb, "Preset.ClassicStyle", ClassicPreset);
+
+            foreach (var ch in AllCharacters)
+            {
+                CharacterSettings cs;
+                if (!Characters.TryGetValue(ch, out cs)) cs = new CharacterSettings(ch);
+                sb.AppendLine("[Character." + ch + "]");
+                sb.AppendLine("OverrideToggleLockOn=" + cs.OverrideToggleLockOn);
+                sb.AppendLine("ToggleLockOn=" + cs.ToggleLockOn);
+                sb.AppendLine("OverrideToggleGunHold=" + cs.OverrideToggleGunHold);
+                sb.AppendLine("ToggleGunHold=" + cs.ToggleGunHold);
+                sb.AppendLine("SwapLmbGunAndMelee=" + cs.SwapLmbGunAndMelee);
+                sb.AppendLine();
+            }
 
             foreach (var game in Games)
             {
@@ -525,13 +621,19 @@ namespace DmcKbmMod
                     {
                         if (key == "Language") cfg.Language = val;
                         else if (key == "ActivePreset") cfg.ActivePreset = ParseEnum(val, cfg.ActivePreset);
+                        else if (key == "ActiveCharacter") cfg.ActiveCharacter = ParseEnum(val, cfg.ActiveCharacter);
                         else if (key == "StartEnabled") cfg.StartEnabled = ParseBool(val, cfg.StartEnabled);
                         else if (key == "ShowOverlayToast") cfg.ShowOverlayToast = ParseBool(val, cfg.ShowOverlayToast);
                         else if (key == "LockCursorToGame") cfg.LockCursorToGame = ParseBool(val, cfg.LockCursorToGame);
                         else if (key == "MouseCameraMasterEnabled") cfg.MouseCameraMasterEnabled = ParseBool(val, cfg.MouseCameraMasterEnabled);
+                        else if (key == "ProportionalCamera") cfg.ProportionalCamera = ParseBool(val, cfg.ProportionalCamera);
+                        else if (key == "ToggleLockOn") cfg.ToggleLockOn = ParseBool(val, cfg.ToggleLockOn);
+                        else if (key == "ToggleGunHold") cfg.ToggleGunHold = ParseBool(val, cfg.ToggleGunHold);
+                        else if (key == "AutoPauseOnEsc") cfg.AutoPauseOnEsc = ParseBool(val, cfg.AutoPauseOnEsc);
                         else if (key == "HotkeyToggleMod") cfg.HotkeyToggleMod = ParseEnum(val, cfg.HotkeyToggleMod);
                         else if (key == "HotkeySwitchPreset") cfg.HotkeySwitchPreset = ParseEnum(val, cfg.HotkeySwitchPreset);
                         else if (key == "HotkeyToggleCamera") cfg.HotkeyToggleCamera = ParseEnum(val, cfg.HotkeyToggleCamera);
+                        else if (key == "HotkeyCycleCharacter") cfg.HotkeyCycleCharacter = ParseEnum(val, cfg.HotkeyCycleCharacter);
                     }
                     else if (currentSection.Equals("Camera", StringComparison.OrdinalIgnoreCase))
                     {
@@ -550,6 +652,24 @@ namespace DmcKbmMod
                     else if (currentSection.Equals("Preset.ClassicStyle", StringComparison.OrdinalIgnoreCase))
                     {
                         ParsePresetEntry(cfg.ClassicPreset, key, val);
+                    }
+                    else if (currentSection.StartsWith("Character.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        CharacterType ch;
+                        if (Enum.TryParse(currentSection.Substring(10), true, out ch))
+                        {
+                            CharacterSettings cs;
+                            if (!cfg.Characters.TryGetValue(ch, out cs))
+                            {
+                                cs = new CharacterSettings(ch);
+                                cfg.Characters[ch] = cs;
+                            }
+                            if (key == "OverrideToggleLockOn") cs.OverrideToggleLockOn = ParseBool(val, cs.OverrideToggleLockOn);
+                            else if (key == "ToggleLockOn") cs.ToggleLockOn = ParseBool(val, cs.ToggleLockOn);
+                            else if (key == "OverrideToggleGunHold") cs.OverrideToggleGunHold = ParseBool(val, cs.OverrideToggleGunHold);
+                            else if (key == "ToggleGunHold") cs.ToggleGunHold = ParseBool(val, cs.ToggleGunHold);
+                            else if (key == "SwapLmbGunAndMelee") cs.SwapLmbGunAndMelee = ParseBool(val, cs.SwapLmbGunAndMelee);
+                        }
                     }
                     else if (currentSection.StartsWith("Game.", StringComparison.OrdinalIgnoreCase))
                     {
@@ -587,7 +707,7 @@ namespace DmcKbmMod
             }
             catch
             {
-                // Fallback to defaults if config file was corrupted
+                // Fallback safely to defaults on malformed config
             }
 
             return cfg;
@@ -611,8 +731,10 @@ namespace DmcKbmMod
 
         private static bool ParseBool(string value, bool fallback)
         {
-            bool b;
-            return bool.TryParse(value, out b) ? b : fallback;
+            string s = (value ?? "").Trim().ToLowerInvariant();
+            if (s == "1" || s == "true" || s == "yes" || s == "on") return true;
+            if (s == "0" || s == "false" || s == "no" || s == "off") return false;
+            return fallback;
         }
 
         private static int ParseInt(string value, int fallback, int min, int max)
@@ -627,7 +749,8 @@ namespace DmcKbmMod
         private static double ParseDouble(string value, double fallback, double min, double max)
         {
             double d;
-            if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return fallback;
+            string cleaned = (value ?? "").Trim().Replace(',', '.');
+            if (!double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return fallback;
             if (d < min) return min;
             if (d > max) return max;
             return d;

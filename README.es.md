@@ -1,28 +1,27 @@
 # DMC KBM Mod (DMC4 / DMC4SE, DMC HD Collection y DmC)
 
-> 🌐 **Idioma:** [English](README.md) | **Español**
+> 🌐 **Idioma:** [English](README.md) | **Español**  
+> 📖 **¿Primera vez? Lee el [Tutorial Fácil Paso a Paso](TUTORIAL_FACIL.md) ([Easy Guide in English](EASY_GUIDE.md))**
 
-Mod ligero y portable de **Teclado y Ratón (KBM)** para **Devil May Cry 4**, **Devil May Cry 4 Special Edition**, **Devil May Cry HD Collection (DMC1, DMC2 y DMC3)** y **DmC: Devil May Cry (2013)** en Windows.
+Mod ligero y portable de **Teclado y Ratón (KBM)** para **Devil May Cry 4**, **Devil May Cry 4 Special Edition**, **Devil May Cry HD Collection (DMC1, DMC2 y DMC3)**, **Devil May Cry 3 SE (2006)** y **DmC: Devil May Cry (2013)** en Windows.
 
 Funciona en segundo plano sin modificar ni sobrescribir ningún archivo de los juegos, por lo que es **100% compatible** con mods basados en `dinput8.dll` como **DDMK**, **DMC3 Crimson**, **dmc4_hook** y **LauncherFix**.
 
 ---
 
-## Características principales
+## Características principales (v1.3.0)
 
-- **Detección automática del juego activo** (solo intercepta teclado/ratón cuando la ventana del juego está en primer plano):
-  - `DevilMayCry4SpecialEdition.exe` (DMC4 SE)
-  - `DevilMayCry4_DX9.exe` / `DevilMayCry4_DX10.exe` (DMC4 2008)
-  - `dmc1.exe`, `dmc2.exe`, `dmc3.exe` (DMC HD Collection — deja libre `dmcLauncher.exe` para usar el ratón normal en el selector)
-  - `DMC-DevilMayCry.exe` (DmC: Devil May Cry 2013 — mantiene su cámara nativa por ratón mientras unifica el switch Estilo DMC5 / Clásico)
-- **Switch instantáneo entre 2 esquemas de controles** (desde la ventana, desde la bandeja del sistema o en plena partida con **`F2`**):
-  - **Estilo DMC5**: `Clic Izq` Espada · `Clic Der` Estilo/Buster · `Botón Lateral 4 / Clic Medio` Pistola
-  - **Estilo Clásico**: `Clic Izq` Espada · `Clic Der` Pistola · `Botón Lateral 4 / Clic Medio` Estilo/Buster
-- **Compatible con DirectInput**: envía códigos de escaneo de hardware (`KEYEVENTF_SCANCODE` + `EXTENDEDKEY`) para que MT Framework (DMC4/SE) y DMC HD Collection respondan siempre, incluyendo mantener pulsado (Charge Shot, Exceed, Lock-On, Royal Guard).
-- **Cámara con ratón por Raw Input (`WM_INPUT`)**: sensibilidad X/Y independiente, zona muerta, suavizado de retención, inversión de ejes, modo solo horizontal para DMC1/2/3 y confinamiento opcional del cursor a la ventana del juego (`ClipCursor`).
-- **Interfaz bilingüe (`EN ⇄ ES`)**: detecta el idioma de Windows automáticamente y permite cambiar entre inglés y español en un clic.
-- **Probador en Vivo integrado**: te permite probar los controles, el switch DMC5 ⇄ Clásico y la cámara por ratón **hoy mismo sin tener los juegos instalados**.
-- **Sin dependencias externas**: `DMC_KBM_Mod.exe` es portable (~80 KB) y guarda toda la configuración en `dmc_kbm_config.ini`.
+- **Detección automática del juego activo** (solo actúa mientras el juego está en primer plano):
+  - `DevilMayCry4SpecialEdition.exe` (DMC4 SE) y `DevilMayCry4_DX9.exe` / `DevilMayCry4_DX10.exe` (DMC4 2008)
+  - `dmc1.exe`, `dmc2.exe`, `dmc3.exe` (DMC HD Collection — deja libre `dmcLauncher.exe`) y `dmc3se.exe` (DMC3 2006 PC)
+  - `DMC-DevilMayCry.exe` (DmC 2013 — opcional; respeta su cámara nativa por ratón)
+- **Reasignación en vivo completa** (entrada Principal y Secundaria en ambos presets, desduplicación automática y teclas internas editables por juego).
+- **Switch instantáneo (`F2`)** entre **Estilo DMC5** y **Estilo Clásico**.
+- **Perfiles por Personaje (`F4`)**: **General / Nero / Dante / Vergil / Lady / Trish** con Toggle Hold por personaje e intercambio LMB-Disparo para Lady.
+- **Modo Toggle Hold**: **Toggle Lock-On** y **Toggle Pistola** con un solo toque (ideal para *Charge Shot* de Nero y *Espadas Invocadas* de Vergil sin cansar los dedos).
+- **Atajos Globales Reasignables (`F1/F2/F3/F4`)**: evita cualquier conflicto con `dmc4_hook`, `DDMK` u otros trainers.
+- **Cámara con Ratón (`WM_INPUT`)**: modo continuo y **modo proporcional velocidad variable**, sensibilidad X/Y, zona muerta, inversión, solo horizontal para DMC3 y confinamiento del cursor.
+- **Blindado y portable**: protección nativa `Alt+Tab`/`Alt+F4`, Auto-Pausa opcional con `Esc`, parser INI a prueba de errores, Exportar/Importar perfiles `.ini`, buscador de actualizaciones en GitHub, interfaz **ES / EN** y **Probador en Vivo**.
 
 ---
 

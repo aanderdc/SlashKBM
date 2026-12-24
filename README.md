@@ -1,28 +1,27 @@
 # DMC KBM Mod (DMC4 / DMC4SE, DMC HD Collection & DmC)
 
-> 🌐 **Language:** **English** | [Español](README.es.md)
+> 🌐 **Language:** **English** | [Español](README.es.md)  
+> 📖 **New here? Read the step-by-step [Easy Beginner's Guide](EASY_GUIDE.md) ([Tutorial Fácil en Español](TUTORIAL_FACIL.md))**
 
-Lightweight, portable **Keyboard & Mouse (KBM)** mod for **Devil May Cry 4**, **Devil May Cry 4 Special Edition**, **Devil May Cry HD Collection (DMC1, DMC2, and DMC3)**, and **DmC: Devil May Cry (2013)** on Windows.
+Lightweight, portable **Keyboard & Mouse (KBM)** mod for **Devil May Cry 4**, **Devil May Cry 4 Special Edition**, **Devil May Cry HD Collection (DMC1, DMC2, and DMC3)**, **Devil May Cry 3 SE (2006)**, and **DmC: Devil May Cry (2013)** on Windows.
 
 Runs cleanly in the background without touching or overwriting any game files, making it **100% compatible** with `dinput8.dll` mods such as **DDMK**, **DMC3 Crimson**, **dmc4_hook**, and **LauncherFix**.
 
 ---
 
-## Key Features
+## Key Features (v1.3.0)
 
 - **Automatic game detection** (only intercepts keyboard/mouse while a supported game window is focused):
-  - `DevilMayCry4SpecialEdition.exe` (DMC4 SE)
-  - `DevilMayCry4_DX9.exe` / `DevilMayCry4_DX10.exe` (DMC4 2008)
-  - `dmc1.exe`, `dmc2.exe`, `dmc3.exe` (DMC HD Collection — leaves `dmcLauncher.exe` untouched so mouse clicks work normally in the launcher)
-  - `DMC-DevilMayCry.exe` (DmC: Devil May Cry 2013 — keeps native PC mouse camera intact while unifying DMC5 / Classic button presets)
-- **Instant toggle between 2 control presets** (from the app UI, system tray, or in-game with **`F2`**):
-  - **DMC5 Style**: `LMB` Sword · `RMB` Style/Buster · `Mouse Side 4 / MMB` Gun
-  - **Classic Style**: `LMB` Sword · `RMB` Gun · `Mouse Side 4 / MMB` Style/Buster
-- **DirectInput-ready hardware scan codes**: injects proper `KEYEVENTF_SCANCODE` + `EXTENDEDKEY` inputs so MT Framework (DMC4/SE) and DMC HD Collection respond reliably, including sustained holds (Charge Shot, Exceed, Lock-On, Royal Guard).
-- **Raw Input Mouse Camera (`WM_INPUT`)**: independent X/Y sensitivity, deadzone, release smoothing, axis inversion, horizontal-only mode for DMC1/2/3, and optional cursor confinement (`ClipCursor`).
-- **Bilingual UI (`EN ⇄ ES`)**: auto-detects Windows language and lets you switch between English and Spanish live with one click.
-- **Built-in Live Tester**: test mouse clicks, wheel, keyboard remaps, camera radar, and the DMC5 ⇄ Classic switch right inside the app without even launching a game.
-- **Zero external dependencies**: portable ~80 KB executable (`DMC_KBM_Mod.exe`), saving all settings to `dmc_kbm_config.ini`.
+  - `DevilMayCry4SpecialEdition.exe` (DMC4 SE) & `DevilMayCry4_DX9.exe` / `DevilMayCry4_DX10.exe` (DMC4 2008)
+  - `dmc1.exe`, `dmc2.exe`, `dmc3.exe` (DMC HD Collection — leaves `dmcLauncher.exe` untouched) & `dmc3se.exe` (DMC3 2006 PC)
+  - `DMC-DevilMayCry.exe` (DmC 2013 — optional; preserves native PC mouse camera)
+- **Full Live Key & Mouse Rebinding** (Primary + Secondary inputs for both presets, automatic duplicate conflict clearing, plus editable In-Game Target Keys).
+- **Instant Preset Switch (`F2`)** between **DMC5 Style** and **Classic Style**.
+- **Character Profiles (`F4`)**: **General / Nero / Dante / Vergil / Lady / Trish** with per-character Toggle Hold & Lady LMB-Shoot swap.
+- **Toggle Hold Mode**: one-tap **Toggle Lock-On** and **Toggle Gun Hold** (effortless Nero Blue Rose Charge Shot / Vergil Summoned Swords while attacking!).
+- **Configurable Global Hotkeys (`F1/F2/F3/F4`)**: rebind mod hotkeys to avoid any conflict with `dmc4_hook`, `DDMK`, or overlays.
+- **Raw Input Mouse Camera (`WM_INPUT`)**: Continuous and **Proportional Variable-Speed** modes, X/Y sensitivity, deadzone, invert X/Y, horizontal-only toggle for DMC3, and cursor confinement.
+- **Hardened & Portable**: native `Alt+Tab`/`Alt+F4` safety, optional Auto-Pause on `Esc`, crash-proof INI parser, Export/Import `.ini` profiles, GitHub Update Checker, bilingual **EN / ES** UI, and built-in **Live Tester**.
 
 ---
 
