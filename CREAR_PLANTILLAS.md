@@ -1,15 +1,15 @@
-# 🧩 Cómo Añadir Cualquier Hack & Slash Viejo sin Ratón (Sin Saber Programar)
+﻿# 🧩 Cómo Añadir Cualquier Hack & Slash Viejo sin Ratón (Sin Saber Programar)
 
 ¿Tienes un Hack & Slash antiguo en PC (como *Ninja Blade*, *X-Blades*, *Bujingai*, *Samurai Warriors*, *Bleach*, *Knights Contract*, *Castlevania*, o un juego de PS2/PS3 en emulador) que **solo deja jugar con teclado** (`J/K/L/I` y flechas) y **ignora el ratón**?
 
-Con **AnderDracoKBM** puedes darle soporte completo de **Ratón + Cámara por ratón** en **3 pasos sencillos**, sin saber nada de programación ni de carpetas de mods.
+Con **SlashKBM** puedes darle soporte completo de **Ratón + Cámara por ratón** en **3 pasos sencillos**, sin saber nada de programación ni de carpetas de mods.
 
 ---
 
 ## 🤔 Primero: ¿Qué es un archivo `.ini`?
 Un `.ini` es **un simple archivo de texto**, exactamente igual que una nota del **Bloc de Notas** de Windows.
-- Cada juego tiene el suyo dentro de la carpeta **`profiles/`** (que está justo al lado de `AnderDracoKBM.exe` o `AnderDracoKBM.ahk`).
-- Cuando abres el juego, AnderDracoKBM lee ese archivo de texto y dice: *"¡Ah! El usuario abrió este juego viejo. Cuando pulse Clic Izquierdo le enviaré la tecla `J` al juego, y cuando mueva el ratón le enviaré las Flechas de cámara"*.
+- Cada juego tiene el suyo dentro de la carpeta **`profiles/`** (que está justo al lado de `SlashKBM.exe` o `SlashKBM.ahk`).
+- Cuando abres el juego, SlashKBM lee ese archivo de texto y dice: *"¡Ah! El usuario abrió este juego viejo. Cuando pulse Clic Izquierdo le enviaré la tecla `J` al juego, y cuando mueva el ratón le enviaré las Flechas de cámara"*.
 
 ---
 
@@ -35,13 +35,13 @@ Abre el juego viejo, entra en **Opciones → Controles de teclado** y apúntate 
 ### Paso 3: Crea tu archivo `.ini` (elige la forma que te sea más fácil)
 
 #### Opción A (La más fácil — con botones, sin tocar archivos)
-1. Abre **`AnderDracoKBM.exe`** y pulsa el botón morado **`+ Nuevo Juego`**.
+1. Abre **`SlashKBM.exe`** y pulsa el botón morado **`+ Nuevo Juego`**.
 2. Escribe el nombre (*Ninja Blade*), el proceso (*NinjaBlade*) y el personaje (*Ken Ogawa*), marca **"Activar cámara de ratón a flechas"** y pulsa **Crear Perfil**.
 3. Ve a la pestaña **Editor de Perfiles (.ini)** y asigna las teclas del juego que apuntaste en el Paso 1.
 4. Ve a la pestaña **Controles** y haz clic para elegir tus botones de ratón favoritos. ¡Listo!
 
-#### Opción B (Con el Bloc de Notas — vale tanto para `AnderDracoKBM.ahk` como para `.exe`)
-1. Abre la carpeta **`profiles/`** (está justo al lado de `AnderDracoKBM`).
+#### Opción B (Con el Bloc de Notas — vale tanto para `SlashKBM.ahk` como para `.exe`)
+1. Abre la carpeta **`profiles/`** (está justo al lado de `SlashKBM`).
 2. Haz clic derecho en **`_TEMPLATE.ini`** → **Copiar** → **Pegar**.
 3. Cambia el nombre de la copia a **`ninja_blade.ini`**.
    - ⚠️ **MUY IMPORTANTE:** Quita el guion bajo `_` del principio. Los archivos que empiezan por `_` son solo ejemplos y el programa los ignora.
@@ -98,7 +98,7 @@ ToggleActions=
 ```
 
 5. Guarda el archivo en el Bloc de Notas (`Ctrl + S`).
-6. En AnderDracoKBM pulsa **`Recargar .ini`** → ¡tu juego antiguo aparecerá automáticamente en la lista!
+6. En SlashKBM pulsa **`Recargar .ini`** → ¡tu juego antiguo aparecerá automáticamente en la lista!
 
 ---
 
@@ -134,4 +134,4 @@ Dentro de `[Character.Nombre]` puedes añadir cualquiera de estas líneas:
 ## 📤 Cómo compartir tu plantilla con otros jugadores
 Si creas un `.ini` para un Hack & Slash antiguo y funciona bien:
 1. Envía solo ese archivo `.ini` (pesa menos de 3 KB) a un amigo o súbelo a [GitHub](https://github.com/aanderdc/dmc-kbm-mod).
-2. La otra persona solo tiene que pulsar **`Importar .ini`** dentro de AnderDracoKBM y jugar al instante.
+2. La otra persona solo tiene que pulsar **`Importar .ini`** dentro de SlashKBM y jugar al instante.

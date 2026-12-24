@@ -1,8 +1,8 @@
-# 📘 Guía Fácil Paso a Paso — AnderDracoKBM v2.1.0 (Sin Saber Programar)
+﻿# 📘 Guía Fácil Paso a Paso — SlashKBM v2.1.0 (Sin Saber Programar)
 
-¿Nunca has instalado un mod o te lían las carpetas de Steam? **Tranquilo: con AnderDracoKBM NO tienes que tocar ni copiar nada dentro de la carpeta del juego.**
+¿Nunca has instalado un mod o te lían las carpetas de Steam? **Tranquilo: con SlashKBM NO tienes que tocar ni copiar nada dentro de la carpeta del juego.**
 
-**AnderDracoKBM** es un programa externo que funciona con **archivos de perfil `.ini` separados por juego** (cada entrega de Devil May Cry y cada Hack & Slash viejo tiene su propio `.ini` dedicado).
+**SlashKBM** es un programa externo que funciona con **archivos de perfil `.ini` separados por juego** (cada entrega de Devil May Cry y cada Hack & Slash viejo tiene su propio `.ini` dedicado).
 
 ---
 
@@ -10,9 +10,9 @@
 
 1. Haz **clic derecho** en el archivo `.zip` que descargaste → **Extraer todo...** (o con WinRAR / 7-Zip → *Extraer aquí*).
 2. Te quedará una carpeta normal (puedes ponerla en tu Escritorio o Documentos). Dentro verás:
-   - **`AnderDracoKBM.ahk`** (si bajaste la versión de Nexus Mods) o **`AnderDracoKBM.exe`** (si bajaste la versión Standalone de GitHub).
+   - **`SlashKBM.ahk`** (si bajaste la versión de Nexus Mods) o **`SlashKBM.exe`** (si bajaste la versión Standalone de GitHub).
    - La carpeta **`profiles/`** (aquí viven los archivos `.ini` de cada juego).
-   - ⚠️ **NO saques `AnderDracoKBM` fuera de esa carpeta.** La carpeta `profiles/` tiene que estar siempre al lado para que lea los juegos.
+   - ⚠️ **NO saques `SlashKBM` fuera de esa carpeta.** La carpeta `profiles/` tiene que estar siempre al lado para que lea los juegos.
 
 ---
 
@@ -20,13 +20,13 @@
 
 ### Si descargaste desde Nexus Mods (Edición AutoHotkey v2 — 100% texto plano)
 1. Instala **AutoHotkey v2** (gratis y oficial): https://www.autohotkey.com/ *(descarga v2.0 y dale a Instalar, tarda 10 segundos)*.
-2. Haz doble clic en **`AnderDracoKBM.ahk`**. ¡Listo!
+2. Haz doble clic en **`SlashKBM.ahk`**. ¡Listo!
 
 ### Si descargaste desde GitHub (Edición Standalone `.exe`)
-1. Haz doble clic directamente en **`AnderDracoKBM.exe`** (no requiere instalar nada extra).
+1. Haz doble clic directamente en **`SlashKBM.exe`** (no requiere instalar nada extra).
    - Si Windows muestra *"Windows protegió su PC"*, pulsa **Más información → Ejecutar de todas formas**.
 
-> 💡 **¿El juego no responde a los clics?** Pulsa el botón **`Modo Admin`** arriba a la derecha dentro de AnderDracoKBM.
+> 💡 **¿El juego no responde a los clics?** Pulsa el botón **`Modo Admin`** arriba a la derecha dentro de SlashKBM.
 
 ---
 
@@ -48,7 +48,7 @@ Dentro de la carpeta `profiles/` ya vienen incluidos perfiles dedicados para cad
 - **Bonus Acción Moderna:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
 
 **¿Qué tengo que hacer para jugar a otro DMC o a otro juego?**
-- **¡Nada!** Deja AnderDracoKBM abierto (puedes minimizarlo) y abre tu juego. **AnderDracoKBM detecta automáticamente el juego que abriste** y carga su `.ini` con sus habilidades, personajes y cámara.
+- **¡Nada!** Deja SlashKBM abierto (puedes minimizarlo) y abre tu juego. **SlashKBM detecta automáticamente el juego que abriste** y carga su `.ini` con sus habilidades, personajes y cámara.
 - Y si alguien te pasa un archivo `.ini` de otro juego, solo pulsa **`Importar .ini`** dentro del programa y lo carga automáticamente (ni siquiera tienes que buscar carpetas).
 
 ---
@@ -57,7 +57,7 @@ Dentro de la carpeta `profiles/` ya vienen incluidos perfiles dedicados para cad
 
 | Tecla (Puedes cambiarla) | Qué hace |
 |---|---|
-| **`F1`** | **Activa / Pausa** AnderDracoKBM (útil si entras a un menú). |
+| **`F1`** | **Activa / Pausa** SlashKBM (útil si entras a un menú). |
 | **`F2`** | **Cambia de Esquema** del juego actual (ej. en DMC4: *Estilo DMC5* ↔ *Clásico*). |
 | **`F3`** | **Activa / Apaga la cámara por ratón**. |
 | **`F4`** | **Cambia de Personaje** del juego actual (ej. *Nero → Dante → Vergil → Lady → Trish*). |

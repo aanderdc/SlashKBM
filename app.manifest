@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="2.1.0.0" processorArchitecture="*" name="AnderDraco.AnderDracoKBM" type="win32"/>
-  <description>AnderDracoKBM - Universal Hack and Slash Keyboard and Mouse Engine for PC</description>
+  <assemblyIdentity version="2.1.0.0" processorArchitecture="*" name="AnderDraco.SlashKBM" type="win32"/>
+  <description>SlashKBM - Universal Hack and Slash Keyboard and Mouse Engine for PC</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

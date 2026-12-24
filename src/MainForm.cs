@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -175,7 +175,7 @@ namespace DmcKbmMod
             _toast = new OverlayToast();
             _lastTesterAction = Localization.T("Move mouse or press keys inside the box", "Mueve el ratón o pulsa teclas dentro del recuadro");
 
-            Text = "AnderDracoKBM v" + ModConfig.CurrentVersion + " — Universal Hack & Slash KBM Engine";
+            Text = "SlashKBM v" + ModConfig.CurrentVersion + " — Universal Hack & Slash KBM Engine";
             Size = new Size(968, 768);
             MinimumSize = new Size(910, 690);
             StartPosition = FormStartPosition.CenterScreen;
@@ -221,7 +221,7 @@ namespace DmcKbmMod
                     Hide();
                     _trayIcon.ShowBalloonTip(
                         1500,
-                        "AnderDracoKBM",
+                        "SlashKBM",
                         Localization.T("Running in background (system tray).", "Ejecutándose en segundo plano (bandeja del sistema)."),
                         ToolTipIcon.Info);
                 }
@@ -440,10 +440,10 @@ namespace DmcKbmMod
             // Assist / Toggle Hold / Hotkeys tab
             _lblCharToggleHeader.Text = Localization.T("DYNAMIC TOGGLE HOLD — ACTIVE CHARACTER", "TOGGLE HOLD DINÁMICO — PERSONAJE ACTIVO");
             _lblQolHeader.Text = Localization.T("QUALITY OF LIFE", "COMODIDAD EN PARTIDA");
-            _chkAutoPauseEsc.Text = Localization.T("Auto-pause / resume AnderDracoKBM when pressing Esc inside a game (menu helper)", "Auto-pausar / reanudar AnderDracoKBM al pulsar Esc en partida (menús)");
+            _chkAutoPauseEsc.Text = Localization.T("Auto-pause / resume SlashKBM when pressing Esc inside a game (menu helper)", "Auto-pausar / reanudar SlashKBM al pulsar Esc en partida (menús)");
 
             _lblHotkeysHeader.Text = Localization.T("GLOBAL HOTKEYS (Rebindable to avoid trainer/overlay conflicts)", "ATAJOS GLOBALES (Reasignables para evitar conflictos con trainers)");
-            _lblHkToggle.Text = Localization.T("Enable / Pause AnderDracoKBM:", "Activar / Pausar AnderDracoKBM:");
+            _lblHkToggle.Text = Localization.T("Enable / Pause SLASHKBM:", "Activar / Pausar SLASHKBM:");
             _lblHkPreset.Text = Localization.T("Cycle Game Preset:", "Cambiar Esquema del Juego:");
             _lblHkCamera.Text = Localization.T("Toggle Mouse Camera:", "Activar/Apagar Cámara:");
             _lblHkChar.Text = Localization.T("Cycle Character:", "Cambiar Personaje:");
@@ -530,7 +530,7 @@ namespace DmcKbmMod
 
             var lblTitle = new Label
             {
-                Text = "ANDERDRACOKBM v" + ModConfig.CurrentVersion + " — UNIVERSAL HACK & SLASH ENGINE",
+                Text = "SlashKBM v" + ModConfig.CurrentVersion + " — UNIVERSAL HACK & SLASH ENGINE",
                 UseMnemonic = false,
                 Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
                 ForeColor = TextPrimary,
@@ -1549,7 +1549,7 @@ namespace DmcKbmMod
             using (var sfd = new SaveFileDialog())
             {
                 sfd.Title = Localization.T("Export Game Profile (.ini)", "Exportar Perfil de Juego (.ini)");
-                sfd.Filter = "AnderDracoKBM Profile (*.ini)|*.ini";
+                sfd.Filter = "SlashKBM Profile (*.ini)|*.ini";
                 sfd.FileName = SanitizeFileSlug(g.Id) + ".ini";
                 if (sfd.ShowDialog(this) == DialogResult.OK)
                 {
@@ -1561,7 +1561,7 @@ namespace DmcKbmMod
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(ex.Message, "AnderDracoKBM", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(ex.Message, "SlashKBM", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
@@ -1572,7 +1572,7 @@ namespace DmcKbmMod
             using (var ofd = new OpenFileDialog())
             {
                 ofd.Title = Localization.T("Import Community Game Profile (.ini)", "Importar Perfil Comunitario (.ini)");
-                ofd.Filter = "AnderDracoKBM Profile (*.ini)|*.ini";
+                ofd.Filter = "SlashKBM Profile (*.ini)|*.ini";
                 if (ofd.ShowDialog(this) == DialogResult.OK)
                 {
                     try
@@ -1593,7 +1593,7 @@ namespace DmcKbmMod
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(ex.Message, "AnderDracoKBM", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(ex.Message, "SlashKBM", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
@@ -1611,7 +1611,7 @@ namespace DmcKbmMod
                 {
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
                     var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/aanderdc/dmc-kbm-mod/releases/latest");
-                    req.UserAgent = "AnderDracoKBM/" + ModConfig.CurrentVersion;
+                    req.UserAgent = "SlashKBM/" + ModConfig.CurrentVersion;
                     req.Timeout = 7000;
                     string json;
                     using (var resp = (HttpWebResponse)req.GetResponse())
@@ -1635,9 +1635,9 @@ namespace DmcKbmMod
                             _lblToolsStatus.ForeColor = AccentGreen;
                             _lblToolsStatus.Text = Localization.T("New version available: v" + latest + "!", "¡Nueva versión disponible: v" + latest + "!");
                             var ans = MessageBox.Show(
-                                Localization.T("AnderDracoKBM v" + latest + " is available on GitHub! Open download page?",
-                                               "¡AnderDracoKBM v" + latest + " está disponible en GitHub! ¿Abrir página de descarga?"),
-                                "AnderDracoKBM", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                                Localization.T("SlashKBM v" + latest + " is available on GitHub! Open download page?",
+                                               "¡SlashKBM v" + latest + " está disponible en GitHub! ¿Abrir página de descarga?"),
+                                "SlashKBM", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                             if (ans == DialogResult.Yes)
                             {
                                 try { Process.Start(new ProcessStartInfo { FileName = "https://github.com/aanderdc/dmc-kbm-mod/releases/latest", UseShellExecute = true }); } catch { }
@@ -2009,7 +2009,7 @@ namespace DmcKbmMod
             menu.Items.Add(_trayOpenItem);
             menu.Items.Add(_trayExitItem);
 
-            _trayIcon = new NotifyIcon { Icon = Icon, Text = "AnderDracoKBM", Visible = true, ContextMenuStrip = menu };
+            _trayIcon = new NotifyIcon { Icon = Icon, Text = "SlashKBM", Visible = true, ContextMenuStrip = menu };
             _trayIcon.DoubleClick += (s, e) => RestoreFromTray();
         }
 
@@ -2019,9 +2019,9 @@ namespace DmcKbmMod
             _trayToggleItem.Checked = _engine.ModEnabled;
             _trayCameraItem.Checked = _config.MouseCameraMasterEnabled;
             var g = CurrentGame;
-            string gName = g != null ? g.Name : "AnderDracoKBM";
+            string gName = g != null ? g.Name : "SlashKBM";
             string chName = (g != null && g.GetActiveCharacter() != null) ? g.GetActiveCharacter().Name : "";
-            string trayText = "AnderDracoKBM — " + (_engine.ModEnabled ? gName + (chName.Length > 0 ? " / " + chName : "") : Localization.T("Paused", "Pausado"));
+            string trayText = "SlashKBM — " + (_engine.ModEnabled ? gName + (chName.Length > 0 ? " / " + chName : "") : Localization.T("Paused", "Pausado"));
             if (trayText.Length > 63) trayText = trayText.Substring(0, 60) + "...";
             _trayIcon.Text = trayText;
         }
@@ -2100,7 +2100,7 @@ namespace DmcKbmMod
                 using (var w = new SolidBrush(Color.White))
                 {
                     var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                    g.DrawString("A", f, w, new RectangleF(0, 0, 32, 32), sf);
+                    g.DrawString("S", f, w, new RectangleF(0, 0, 32, 32), sf);
                 }
                 return Icon.FromHandle(bmp.GetHicon());
             }

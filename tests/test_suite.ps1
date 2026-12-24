@@ -1,8 +1,8 @@
 ﻿$ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$exe  = Join-Path $root "AnderDracoKBM.exe"
-$ahk  = Join-Path $root "ahk\AnderDracoKBM.ahk"
+$exe  = Join-Path $root "SlashKBM.exe"
+$ahk  = Join-Path $root "ahk\SlashKBM.ahk"
 $profilesDir = Join-Path $root "profiles"
 
 $passed = 0
@@ -19,14 +19,14 @@ function Assert-True($cond, $msg) {
 }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " AnderDracoKBM v2.1.0 — Automated Verification Suite" -ForegroundColor Cyan
+Write-Host " SlashKBM v2.1.0 — Automated Verification Suite" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # ----------------------------------------------------------------------------
 # 1. Binary & Built-in --selftest
 # ----------------------------------------------------------------------------
 Write-Host "`n[1/7] Binary & Built-in --selftest..." -ForegroundColor Yellow
-Assert-True (Test-Path $exe) "AnderDracoKBM.exe exists"
+Assert-True (Test-Path $exe) "SlashKBM.exe exists"
 $stOutFile = Join-Path $env:TEMP "slashkbm_selftest_out.txt"
 $stErrFile = Join-Path $env:TEMP "slashkbm_selftest_err.txt"
 if (Test-Path $stOutFile) { Remove-Item $stOutFile -Force }
@@ -35,7 +35,7 @@ $stProc = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThr
 $stOut = if (Test-Path $stOutFile) { Get-Content $stOutFile -Raw } else { "" }
 $stErr = if (Test-Path $stErrFile) { Get-Content $stErrFile -Raw } else { "" }
 if ($stErr) { Write-Host "  [STDERR] $stErr" -ForegroundColor DarkRed }
-Assert-True ($stProc.ExitCode -eq 0) "AnderDracoKBM.exe --selftest exited with code 0"
+Assert-True ($stProc.ExitCode -eq 0) "SlashKBM.exe --selftest exited with code 0"
 Assert-True ($stOut -match "SELFTEST_OK") "Output contains SELFTEST_OK"
 Remove-Item $stOutFile,$stErrFile -Force -ErrorAction SilentlyContinue
 
@@ -60,7 +60,7 @@ Write-Host "`n[3/7] Deep Engine, Profiles, ToggleActions, SwapActions & Camera t
 $childScript = @'
 $ErrorActionPreference = "Stop"
 $root = $args[0]
-$exe  = Join-Path $root "AnderDracoKBM.exe"
+$exe  = Join-Path $root "SlashKBM.exe"
 $profilesDir = Join-Path $root "profiles"
 [void][System.Reflection.Assembly]::LoadFrom($exe)
 
@@ -69,7 +69,7 @@ function Check($cond, $name) {
     if ($cond) { $results.Add("PASS|$name") } else { $results.Add("FAIL|$name") }
 }
 
-$tmpSettings = Join-Path $env:TEMP "anderdracokbm_suite_settings.ini"
+$tmpSettings = Join-Path $env:TEMP "slashkbm_suite_settings.ini"
 if (Test-Path $tmpSettings) { Remove-Item $tmpSettings -Force }
 
 $cfg = [DmcKbmMod.ModConfig]::LoadOrCreate($tmpSettings, $profilesDir)
@@ -256,12 +256,12 @@ Write-Host "`n[4/7] Real GUI Launch & Clean Exit..." -ForegroundColor Yellow
 $proc = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Milliseconds 1400
 $proc.Refresh()
-Assert-True (-not $proc.HasExited) "AnderDracoKBM.exe GUI stayed running cleanly"
-Assert-True ($proc.MainWindowTitle -like "*AnderDracoKBM*2.1.0*") "Main window title shows AnderDracoKBM v2.1.0"
+Assert-True (-not $proc.HasExited) "SlashKBM.exe GUI stayed running cleanly"
+Assert-True ($proc.MainWindowTitle -like "*SlashKBM*2.1.0*") "Main window title shows SlashKBM v2.1.0"
 $closed = $proc.CloseMainWindow()
 $exited = $proc.WaitForExit(4000)
 if (-not $exited) { $proc.Kill() }
-Assert-True ($closed -and $exited) "AnderDracoKBM.exe closed gracefully on WM_CLOSE"
+Assert-True ($closed -and $exited) "SlashKBM.exe closed gracefully on WM_CLOSE"
 
 # ----------------------------------------------------------------------------
 # 5. Visual UI Rendering & Screenshot Verification (DMC4SE vs Bayonetta vs Tabs)
@@ -276,7 +276,7 @@ $root = $args[0]
 $shotDir = $args[1]
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[void][System.Reflection.Assembly]::LoadFrom((Join-Path $root "AnderDracoKBM.exe"))
+[void][System.Reflection.Assembly]::LoadFrom((Join-Path $root "SlashKBM.exe"))
 
 $tmpSet = Join-Path $shotDir "render_settings.ini"
 $form = New-Object DmcKbmMod.MainForm($tmpSet, (Join-Path $root "profiles"))
@@ -339,8 +339,8 @@ foreach ($sf in @("ui_dmc4se_controls.png", "ui_castlevania_controls.png", "ui_n
 # ----------------------------------------------------------------------------
 # 6. AutoHotkey v2 Script Static Validation (ahk/SlashKBM.ahk)
 # ----------------------------------------------------------------------------
-Write-Host "`n[6/7] AutoHotkey v2 (ahk/AnderDracoKBM.ahk) Static Validation..." -ForegroundColor Yellow
-Assert-True (Test-Path $ahk) "ahk/AnderDracoKBM.ahk exists"
+Write-Host "`n[6/7] AutoHotkey v2 (ahk/SlashKBM.ahk) Static Validation..." -ForegroundColor Yellow
+Assert-True (Test-Path $ahk) "ahk/SlashKBM.ahk exists"
 $ahkText = Get-Content -Path $ahk -Raw -Encoding UTF8
 Assert-True ($ahkText -match "#Requires AutoHotkey v2\.0") "AHK declares #Requires AutoHotkey v2.0"
 Assert-True ($ahkText -match "ProfilesDir") "AHK loads dynamic profiles/*.ini folder"
@@ -372,7 +372,7 @@ Assert-True ($brack -eq 0) "AHK brackets balanced (net=$brack)"
 # ----------------------------------------------------------------------------
 # 7. Windows Defender Clean Scan
 # ----------------------------------------------------------------------------
-Write-Host "`n[7/7] Windows Defender Scan on AnderDracoKBM.exe..." -ForegroundColor Yellow
+Write-Host "`n[7/7] Windows Defender Scan on SlashKBM.exe..." -ForegroundColor Yellow
 $mpCmd = "C:\Program Files\Windows Defender\MpCmdRun.exe"
 if (Test-Path $mpCmd) {
     $defOut = & $mpCmd -Scan -ScanType 3 -File $exe 2>&1

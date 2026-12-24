@@ -1,15 +1,15 @@
-# 🧩 How to Add Any Old No-Mouse Hack & Slash Game (Zero Programming!)
+﻿# 🧩 How to Add Any Old No-Mouse Hack & Slash Game (Zero Programming!)
 
 Have an old PC Hack & Slash game (*Ninja Blade*, *X-Blades*, *Samurai Warriors*, *Knights Contract*, *Castlevania*, *Onimusha*, or a PS2/PS3 emulator game) that **only lets you play on keyboard (`J/K/L/I` + Arrows)** and completely ignores your mouse?
 
-With **AnderDracoKBM**, you can give it full **Mouse Combat + Mouse Camera** in **3 simple steps** — no programming and no hunting for Steam mod directories!
+With **SlashKBM**, you can give it full **Mouse Combat + Mouse Camera** in **3 simple steps** — no programming and no hunting for Steam mod directories!
 
 ---
 
 ## 🤔 First: What is an `.ini` file?
 An `.ini` file is just a **plain text file** that opens in Windows **Notepad**.
-- Every game has its own `.ini` inside the **`profiles/`** folder (right next to `AnderDracoKBM.exe` or `AnderDracoKBM.ahk`).
-- When you launch that game, AnderDracoKBM reads its text file and translates your mouse clicks and mouse movement into the keyboard keys the old game expects.
+- Every game has its own `.ini` inside the **`profiles/`** folder (right next to `SlashKBM.exe` or `SlashKBM.ahk`).
+- When you launch that game, SlashKBM reads its text file and translates your mouse clicks and mouse movement into the keyboard keys the old game expects.
 
 ---
 
@@ -31,8 +31,8 @@ Open the old game's **Options → Keyboard Controls** and write down the keys it
 
 ### Step 3: Create your `.ini` file
 
-- **Easiest way (`AnderDracoKBM.exe`):** Click **`+ New Game`**, type the Game Name + Process Name (`NinjaBlade`), check *"Enable mouse-to-arrow camera"*, and click the buttons in **Controls** & **Profile Editor**!
-- **Notepad way (works for both `AnderDracoKBM.ahk` and `.exe`):**
+- **Easiest way (`SlashKBM.exe`):** Click **`+ New Game`**, type the Game Name + Process Name (`NinjaBlade`), check *"Enable mouse-to-arrow camera"*, and click the buttons in **Controls** & **Profile Editor**!
+- **Notepad way (works for both `SlashKBM.ahk` and `.exe`):**
   1. Open the **`profiles/`** folder.
   2. Copy **`_TEMPLATE.ini`** and rename the copy to **`ninja_blade.ini`** (**remove the leading `_`**, otherwise it's ignored).
   3. Open `ninja_blade.ini` in **Notepad** and paste:
@@ -73,7 +73,7 @@ Hint=LMB Sword · RMB Heavy · Side4 Ninjutsu · Mouse moves camera!
 ToggleActions=
 ```
 
-  4. Save (`Ctrl + S`) and click **`Reload .ini`** inside AnderDracoKBM!
+  4. Save (`Ctrl + S`) and click **`Reload .ini`** inside SlashKBM!
 
 ---
 
@@ -91,4 +91,4 @@ ToggleActions=
 ---
 
 ## 📤 Sharing With Friends
-Send them just your small `.ini` file — they click **`Import .ini`** inside AnderDracoKBM and play immediately!
+Send them just your small `.ini` file — they click **`Import .ini`** inside SlashKBM and play immediately!

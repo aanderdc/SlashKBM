@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -18,15 +18,15 @@ namespace DmcKbmMod
             }
 
             bool createdNew;
-            using (var mutex = new Mutex(true, "Local\\AnderDracoKBM_SingleInstance_v2", out createdNew))
+            using (var mutex = new Mutex(true, "Local\\SlashKBM_SingleInstance_v2", out createdNew))
             {
                 if (!createdNew)
                 {
                     MessageBox.Show(
                         Localization.T(
-                            "AnderDracoKBM is already running (check the system tray).",
-                            "AnderDracoKBM ya se encuentra en ejecución (revisa la bandeja del sistema)."),
-                        "AnderDracoKBM",
+                            "SlashKBM is already running (check the system tray).",
+                            "SlashKBM ya se encuentra en ejecución (revisa la bandeja del sistema)."),
+                        "SlashKBM",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                     return;
@@ -38,7 +38,7 @@ namespace DmcKbmMod
                 Application.SetCompatibleTextRenderingDefault(false);
 
                 string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-                string settingsPath = Path.Combine(exeDir, "anderdracokbm_settings.ini");
+                string settingsPath = Path.Combine(exeDir, "slashkbm_settings.ini");
                 string profilesDir = Path.Combine(exeDir, "profiles");
 
                 AppDomain.CurrentDomain.UnhandledException += (s, e) =>
@@ -54,7 +54,7 @@ namespace DmcKbmMod
         {
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string profilesDir = Path.Combine(exeDir, "profiles");
-            string tempSettings = Path.Combine(Path.GetTempPath(), "anderdracokbm_selftest_settings.ini");
+            string tempSettings = Path.Combine(Path.GetTempPath(), "slashkbm_selftest_settings.ini");
             try
             {
                 if (File.Exists(tempSettings)) File.Delete(tempSettings);

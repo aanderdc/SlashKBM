@@ -7,9 +7,9 @@ ProcessSetPriority("AboveNormal")
 A_MaxHotkeysPerInterval := 400
 
 ; ============================================================================
-; ANDERDRACOKBM v2.1.0 — Universal Hack & Slash KBM Engine (AutoHotkey v2 Edition)
+; SlashKBM v2.1.0 — Universal Hack & Slash KBM Engine (AutoHotkey v2 Edition)
 ; 100% plain-text, open-source, zero-binary edition.
-; Reads the EXACT SAME community profiles/*.ini files as ANDERDRACOKBM.exe!
+; Reads the EXACT SAME community profiles/*.ini files as SlashKBM.exe!
 ;
 ; Features:
 ; - Auto-detects any game listed in profiles/*.ini (ignoring _TEMPLATE.ini)
@@ -24,7 +24,7 @@ A_MaxHotkeysPerInterval := 400
 ; ============================================================================
 
 global AppVersion := "2.1.0"
-global SettingsPath := A_ScriptDir "\ANDERDRACOKBM_ahk_settings.ini"
+global SettingsPath := A_ScriptDir "\slashkbm_ahk_settings.ini"
 global ProfilesDir := A_ScriptDir "\profiles"
 
 global Cfg := Map(
@@ -110,7 +110,7 @@ MainGui.Show("w880 h670")
 return
 
 ; ============================================================================
-; Canonical Input Mapping (ANDERDRACOKBM .ini <-> AutoHotkey v2)
+; Canonical Input Mapping (SlashKBM .ini <-> AutoHotkey v2)
 ; ============================================================================
 IniKeyToAhk(raw) {
     s := Trim(raw)
@@ -234,8 +234,8 @@ CreateFallbackProfile() {
         "Id", "dmc4se",
         "Name", "Devil May Cry 4 / Special Edition",
         "Author", "Anderdraco",
-        "NotesEn", "Starter fallback profile (put profiles/*.ini next to ANDERDRACOKBM.ahk).",
-        "NotesEs", "Perfil de respaldo (coloca profiles/*.ini junto a ANDERDRACOKBM.ahk).",
+        "NotesEn", "Starter fallback profile (put profiles/*.ini next to SlashKBM.ahk).",
+        "NotesEs", "Perfil de respaldo (coloca profiles/*.ini junto a SlashKBM.ahk).",
         "FilePath", ProfilesDir "\dmc4se.ini",
         "Processes", ["DevilMayCry4SpecialEdition", "DevilMayCry4_DX9", "DevilMayCry4_DX10"],
         "EnableMouseCamera", 1,
@@ -434,8 +434,8 @@ SaveGameProfileIni(gp) {
         return
     try {
         out := "; =============================================================================`r`n"
-        out .= "; ANDERDRACOKBM Game Profile: " gp["Name"] "`r`n"
-        out .= "; Community-editable .ini profile. Shared by ANDERDRACOKBM.exe & ANDERDRACOKBM.ahk`r`n"
+        out .= "; SlashKBM Game Profile: " gp["Name"] "`r`n"
+        out .= "; Community-editable .ini profile. Shared by SlashKBM.exe & SlashKBM.ahk`r`n"
         out .= "; =============================================================================`r`n`r`n"
 
         out .= "[Game]`r`n"
@@ -1164,7 +1164,7 @@ ToggleModEnabled(showHud := true) {
     if (showHud && Cfg["ShowToast"]) {
         gp := GetContextGame()
         ShowToast(
-            Cfg["Enabled"] ? T("ANDERDRACOKBM: ENABLED", "ANDERDRACOKBM: ACTIVADO") : T("ANDERDRACOKBM: PAUSED", "ANDERDRACOKBM: PAUSADO"),
+            Cfg["Enabled"] ? T("SLASHKBM: ENABLED", "SLASHKBM: ACTIVADO") : T("SLASHKBM: PAUSED", "SLASHKBM: PAUSADO"),
             Cfg["Enabled"] ? gp["Name"] : T("Press ", "Pulsa ") Cfg["HkToggleMod"] T(" to resume", " para reactivar")
         )
     }
@@ -1273,7 +1273,7 @@ CaptureInputModal(promptText, allowMouse := true) {
     CaptureCancelled := false
     CaptureDone := false
 
-    CaptureGui := Gui("+AlwaysOnTop -SysMenu +Owner" MainGui.Hwnd, "ANDERDRACOKBM")
+    CaptureGui := Gui("+AlwaysOnTop -SysMenu +Owner" MainGui.Hwnd, "SlashKBM")
     CaptureGui.BackColor := "1C1C26"
     CaptureGui.SetFont("s10 Bold cF2F4FA", "Segoe UI")
     CaptureGui.AddText("x18 y16 w390 Center", promptText)
@@ -1341,12 +1341,12 @@ OnCaptureKeyDown(ih, vk, sc) {
 ; ============================================================================
 BuildMainGui() {
     global MainGui, Ctrl, AppVersion
-    MainGui := Gui("+Resize", "ANDERDRACOKBM v" AppVersion " — Universal Hack & Slash KBM Engine (AHK v2)")
+    MainGui := Gui("+Resize", "SlashKBM v" AppVersion " — Universal Hack & Slash KBM Engine (AHK v2)")
     MainGui.BackColor := "121218"
 
     ; Header
     MainGui.SetFont("s12 Bold cF2F4FA", "Segoe UI")
-    MainGui.AddText("x16 y10 w490", "ANDERDRACOKBM v" AppVersion " — HACK & SLASH ENGINE (AHK v2)")
+    MainGui.AddText("x16 y10 w490", "SLASHKBM v" AppVersion " — HACK & SLASH ENGINE (AHK v2)")
     MainGui.SetFont("s9 Norm cE6A22E", "Segoe UI")
     Ctrl["LblStatus"] := MainGui.AddText("x16 y36 w510", "")
 
@@ -1726,7 +1726,7 @@ OnImportProfileClick(*) {
         LoadAllProfiles()
         RebuildDynamicHotkeys()
         RefreshAllUi()
-        MsgBox(T("Profile imported and loaded!", "¡Perfil importado y cargado!"), "ANDERDRACOKBM", 64)
+        MsgBox(T("Profile imported and loaded!", "¡Perfil importado y cargado!"), "SlashKBM", 64)
     }
 }
 
@@ -1875,12 +1875,12 @@ RefreshAllUi() {
         }
     }
 
-    Ctrl["ChkAutoEsc"].Text := T("Auto-pause / resume ANDERDRACOKBM when pressing Esc in-game", "Auto-pausar / reanudar ANDERDRACOKBM al pulsar Esc en partida")
+    Ctrl["ChkAutoEsc"].Text := T("Auto-pause / resume SlashKBM when pressing Esc in-game", "Auto-pausar / reanudar SlashKBM al pulsar Esc en partida")
     Ctrl["ChkAutoEsc"].Value := Cfg["AutoPauseOnEsc"]
 
     Ctrl["LblHkHdr"].Text := T("GLOBAL HOTKEYS (Rebindable)", "ATAJOS GLOBALES (Reasignables)")
     Ctrl["BtnResetHks"].Text := T("Reset hotkeys", "Restaurar atajos")
-    Ctrl["LblHkMod"].Text := T("Enable / Pause ANDERDRACOKBM:", "Activar / Pausar:")
+    Ctrl["LblHkMod"].Text := T("Enable / Pause SLASHKBM:", "Activar / Pausar:")
     Ctrl["LblHkPreset"].Text := T("Cycle Preset:", "Cambiar Esquema:")
     Ctrl["LblHkCam"].Text := T("Toggle Mouse Camera:", "Cámara Ratón:")
     Ctrl["LblHkChar"].Text := T("Cycle Character:", "Cambiar Personaje:")
@@ -1926,7 +1926,7 @@ BuildTrayMenu() {
     A_TrayMenu.Add()
     A_TrayMenu.Add(T("Exit", "Salir"), (*) => ExitApp())
     A_TrayMenu.Default := T("Open Window", "Abrir Ventana")
-    A_IconTip := "ANDERDRACOKBM v" AppVersion " (AHK v2)"
+    A_IconTip := "SlashKBM v" AppVersion " (AHK v2)"
 }
 
 RestartAsAdmin(*) {

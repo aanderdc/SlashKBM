@@ -1,8 +1,8 @@
-# ⚔️ AnderDracoKBM v2.1.0 — Universal PC Hack & Slash Keyboard & Mouse Engine
+﻿# ⚔️ SlashKBM v2.1.0 — Universal PC Hack & Slash Keyboard & Mouse Engine
 
 > **[🇪🇸 Leer en Español](README.es.md)** | **[📘 Easy No-Code Guide](EASY_GUIDE.md)** | **[🧩 Add Any Old No-Mouse Game (.ini)](CREATING_PROFILES.md)**
 
-**AnderDracoKBM** (formerly *DMC KBM Mod*) is a lightweight, zero-injection, open-source **Keyboard & Mouse Engine for PC Hack & Slash games** — specially built to rescue **old PC ports with terrible or ZERO mouse support**, while giving every game its own dedicated, customizable `.ini` profile!
+**SlashKBM** (formerly *DMC KBM Mod*) is a lightweight, zero-injection, open-source **Keyboard & Mouse Engine for PC Hack & Slash games** — specially built to rescue **old PC ports with terrible or ZERO mouse support**, while giving every game its own dedicated, customizable `.ini` profile!
 
 - **Never touches your game files or Steam directories** — just unzip anywhere and run.
 - **1 dedicated `.ini` per game** inside `profiles/` — automatically switches actions, presets (`F2`), character rosters (`F4`), Toggle Hold, and camera rules when you launch each game!
@@ -22,7 +22,7 @@
 | `dmc_2013.ini` | **DmC: Devil May Cry (2013)** | Dante, Vergil | Optional companion (native mouse look preserved; adds side buttons & Toggle Hold) |
 
 ### 🗡️ Classic PC Hack & Slash Ports With NO Mouse Support (Rescued!)
-| Profile File | Game Detected | Roster (`F4`) | What AnderDracoKBM Adds |
+| Profile File | Game Detected | Roster (`F4`) | What SlashKBM Adds |
 |---|---|---|---|
 | `castlevania_los.ini` | **Castlevania: Lords of Shadow (UE)** | Gabriel Belmont | Full LMB/RMB Whip combat, Shift/RMB Dodge presets, Q/E Light & Shadow Magic |
 | `onimusha_warlords.ini` | **Onimusha: Warlords (PC)** | Samanosuke, Kaede | Full mouse Sword/Guard/Issen + **Toggle Soul Absorb ON** for Samanosuke! |
@@ -41,15 +41,15 @@
 
 ## 📦 Two Identical Editions (Sharing the Exact Same `profiles/*.ini`)
 
-1. **`AnderDracoKBM_Standalone_v2.1.0.zip`** *(GitHub)* — Native Windows app (`AnderDracoKBM.exe`), zero dependencies, includes built-in **Live Input Tester** & **Visual Profile Editor**.
-2. **`AnderDracoKBM_AHK_v2.1.0.zip`** *(Nexus Mods & GitHub)* — 100% plain-text **AutoHotkey v2** script (`AnderDracoKBM.ahk`), zero binaries, `Safe to use ✓` on Nexus Mods.
+1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — Native Windows app (`SlashKBM.exe`), zero dependencies, includes built-in **Live Input Tester** & **Visual Profile Editor**.
+2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods & GitHub)* — 100% plain-text **AutoHotkey v2** script (`SlashKBM.ahk`), zero binaries, `Safe to use ✓` on Nexus Mods.
 
 ---
 
 ## 🛠️ Build & Test From Source (Windows, Zero External SDKs)
 
 ```powershell
-# Compile AnderDracoKBM.exe
+# Compile SlashKBM.exe
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 # Run full automated test suite + UI checks + Windows Defender scan

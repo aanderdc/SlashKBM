@@ -1,11 +1,11 @@
-# ⚔️ AnderDracoKBM v2.1.0 — Motor Universal de Teclado y Ratón para Hack & Slash en PC
+﻿# ⚔️ SlashKBM v2.1.0 — Motor Universal de Teclado y Ratón para Hack & Slash en PC
 
 > **[🇬🇧 Read in English](README.md)** | **[📘 Guía Fácil Sin Saber Programar](TUTORIAL_FACIL.md)** | **[🧩 Añadir Cualquier Hack & Slash Viejo (.ini)](CREAR_PLANTILLAS.md)**
 
-**AnderDracoKBM** (antes *DMC KBM Mod*) es un motor abierto, ligero y sin inyección de DLLs pensado especialmente para **rescatar Hack & Slash clásicos de PC que NO se pueden jugar con ratón** (y dar a cada entrega de Devil May Cry su propio archivo `.ini` dedicado y personalizado).
+**SlashKBM** (antes *DMC KBM Mod*) es un motor abierto, ligero y sin inyección de DLLs pensado especialmente para **rescatar Hack & Slash clásicos de PC que NO se pueden jugar con ratón** (y dar a cada entrega de Devil May Cry su propio archivo `.ini` dedicado y personalizado).
 
 - **NO toca archivos del juego ni carpetas de Steam** — descomprimes en cualquier carpeta y juegas.
-- **1 archivo `.ini` dedicado por juego** dentro de `profiles/` — al abrir tu juego, AnderDracoKBM detecta automáticamente cuál es y carga sus acciones, esquemas (`F2`), personajes (`F4`), Toggle Hold y cámara.
+- **1 archivo `.ini` dedicado por juego** dentro de `profiles/` — al abrir tu juego, SlashKBM detecta automáticamente cuál es y carga sus acciones, esquemas (`F2`), personajes (`F4`), Toggle Hold y cámara.
 - **¿Quieres jugar a otro DMC o a otro Hack & Slash viejo?** Solo carga o importa su `.ini` con 1 clic (**`Importar .ini`**), sin saber programar.
 
 ---
@@ -22,7 +22,7 @@
 | `dmc_2013.ini` | **DmC: Devil May Cry (2013)** | Dante, Vergil | Opcional (respeta cámara nativa; añade botones laterales y Toggle Hold) |
 
 ### 🗡️ Hack & Slash Clásicos de PC SIN Soporte de Ratón (¡Rescatados!)
-| Archivo `.ini` | Juego Detectado | Personajes (`F4`) | Qué añade AnderDracoKBM |
+| Archivo `.ini` | Juego Detectado | Personajes (`F4`) | Qué añade SlashKBM |
 |---|---|---|---|
 | `castlevania_los.ini` | **Castlevania: Lords of Shadow (UE)** | Gabriel Belmont | Combate completo LMB/RMB con Látigo, esquiva Shift/RMB, Magias Luz/Sombra en Q/E |
 | `onimusha_warlords.ini` | **Onimusha: Warlords (PC)** | Samanosuke, Kaede | Espada/Guardia/Issen con ratón + **Toggle Absorber Almas ON** en Samanosuke |
@@ -41,15 +41,15 @@
 
 ## 📦 Dos Ediciones Idénticas (Usan la Misma Carpeta `profiles/*.ini`)
 
-1. **`AnderDracoKBM_Standalone_v2.1.0.zip`** *(GitHub)* — App nativa de Windows (`AnderDracoKBM.exe`), sin dependencias, con **Probador en Vivo** y **Editor Visual de Perfiles**.
-2. **`AnderDracoKBM_AHK_v2.1.0.zip`** *(Nexus Mods y GitHub)* — Script 100% texto plano en **AutoHotkey v2** (`AnderDracoKBM.ahk`), cero ejecutables, verificado `Safe to use ✓` en Nexus Mods.
+1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — App nativa de Windows (`SlashKBM.exe`), sin dependencias, con **Probador en Vivo** y **Editor Visual de Perfiles**.
+2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods y GitHub)* — Script 100% texto plano en **AutoHotkey v2** (`SlashKBM.ahk`), cero ejecutables, verificado `Safe to use ✓` en Nexus Mods.
 
 ---
 
 ## 🛠️ Compilar y Probar desde Código Fuente
 
 ```powershell
-# Compilar AnderDracoKBM.exe
+# Compilar SlashKBM.exe
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 # Ejecutar suite completa de pruebas + verificación visual + Windows Defender

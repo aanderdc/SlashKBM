@@ -1,8 +1,8 @@
-# 📘 Easy Step-by-Step Guide — AnderDracoKBM v2.1.0 (Zero Coding Needed)
+﻿# 📘 Easy Step-by-Step Guide — SlashKBM v2.1.0 (Zero Coding Needed)
 
-Never installed a PC mod before or confused by Steam mod folders? **No worries: AnderDracoKBM NEVER touches or modifies your game folders.**
+Never installed a PC mod before or confused by Steam mod folders? **No worries: SlashKBM NEVER touches or modifies your game folders.**
 
-**AnderDracoKBM** is an external tool powered by **separate `.ini` game profiles** — every Devil May Cry game and every classic no-mouse Hack & Slash port has its own dedicated `.ini` file!
+**SlashKBM** is an external tool powered by **separate `.ini` game profiles** — every Devil May Cry game and every classic no-mouse Hack & Slash port has its own dedicated `.ini` file!
 
 ---
 
@@ -10,7 +10,7 @@ Never installed a PC mod before or confused by Steam mod folders? **No worries: 
 
 1. **Right-click** the `.zip` file you downloaded → **Extract All...**
 2. Put the extracted folder anywhere you like (Desktop, Documents, etc.). Inside you will see:
-   - **`AnderDracoKBM.ahk`** (Nexus Mods edition) or **`AnderDracoKBM.exe`** (GitHub Standalone edition).
+   - **`SlashKBM.ahk`** (Nexus Mods edition) or **`SlashKBM.exe`** (GitHub Standalone edition).
    - The **`profiles/`** folder (holds one `.ini` file per game).
    - ⚠️ **Do NOT drag the script/exe out of that folder.** The `profiles/` folder must stay right next to it.
 
@@ -20,13 +20,13 @@ Never installed a PC mod before or confused by Steam mod folders? **No worries: 
 
 ### Nexus Mods Edition (AutoHotkey v2 — 100% Plain Text)
 1. Install **AutoHotkey v2** (free, official): https://www.autohotkey.com/ *(click Download v2.0 → Install, takes 10 seconds)*.
-2. Double-click **`AnderDracoKBM.ahk`**. Done!
+2. Double-click **`SlashKBM.ahk`**. Done!
 
 ### GitHub Standalone Edition (`.exe`)
-1. Double-click **`AnderDracoKBM.exe`** (no extra install needed).
+1. Double-click **`SlashKBM.exe`** (no extra install needed).
    - If Windows SmartScreen appears on an unsigned indie tool, click **More info → Run anyway**.
 
-> 💡 **Game ignoring clicks?** Click **`Run Admin`** in the top-right corner of AnderDracoKBM.
+> 💡 **Game ignoring clicks?** Click **`Run Admin`** in the top-right corner of SlashKBM.
 
 ---
 
@@ -44,7 +44,7 @@ Inside `profiles/`, you already have dedicated `.ini` files ready to go:
 - **Bonus Modern Action:** `ninja_gaiden.ini`, `bayonetta.ini`, `mgr_revengeance.ini`, `nier_automata.ini`.
 
 **Want to play another DMC or another Hack & Slash game?**
-- Just leave AnderDracoKBM open and launch your game — **it automatically detects the game and loads that game's `.ini`!**
+- Just leave SlashKBM open and launch your game — **it automatically detects the game and loads that game's `.ini`!**
 - If a friend shares a new `.ini` file with you, click **`Import .ini`** inside the app — you don't even have to look for folders!
 
 ---
@@ -53,7 +53,7 @@ Inside `profiles/`, you already have dedicated `.ini` files ready to go:
 
 | Key (Rebindable) | Action |
 |---|---|
-| **`F1`** | **Enable / Pause** AnderDracoKBM (handy for menus). |
+| **`F1`** | **Enable / Pause** SlashKBM (handy for menus). |
 | **`F2`** | **Cycle Presets** for the active game (e.g. DMC4 *DMC5 Style* ↔ *Classic*). |
 | **`F3`** | **Toggle Mouse Camera ON / OFF**. |
 | **`F4`** | **Cycle Characters** for the active game (e.g. *Nero → Dante → Vergil → Lady → Trish*). |
