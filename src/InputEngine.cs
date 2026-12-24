@@ -54,7 +54,8 @@ namespace DmcKbmMod
         private bool _hasValidClientRect = false;
         private bool _cursorClipped = false;
 
-        private Dictionary<InputCode, GameAction> _inputToAction = new Dictionary<InputCode, GameAction>();
+        private Dictionary<InputCode, GameAction> _dmc5InputMap = new Dictionary<InputCode, GameAction>();
+        private Dictionary<InputCode, GameAction> _classicInputMap = new Dictionary<InputCode, GameAction>();
         private Dictionary<string, GameProfile> _processLookup = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
 
         // Held state tracking (prevents stuck keys/buttons & preserves hold across dual bindings)
@@ -150,25 +151,9 @@ namespace DmcKbmMod
             {
                 ReleaseAllHeldKeysLocked();
 
-                var map = new Dictionary<InputCode, GameAction>();
-                var preset = Config.GetPresetBindings(Config.ActivePreset);
                 bool swapGunMelee = Config.GetEffectiveSwapGunMelee();
-
-                foreach (var kv in preset)
-                {
-                    GameAction effectiveAction = kv.Key;
-                    if (swapGunMelee)
-                    {
-                        if (kv.Key == GameAction.Melee) effectiveAction = GameAction.Gun;
-                        else if (kv.Key == GameAction.Gun) effectiveAction = GameAction.Melee;
-                    }
-
-                    if (kv.Value.Primary != InputCode.None && !map.ContainsKey(kv.Value.Primary))
-                        map[kv.Value.Primary] = effectiveAction;
-                    if (kv.Value.Secondary != InputCode.None && !map.ContainsKey(kv.Value.Secondary))
-                        map[kv.Value.Secondary] = effectiveAction;
-                }
-                _inputToAction = map;
+                _dmc5InputMap = BuildInputMap(Config.Dmc5Preset, swapGunMelee);
+                _classicInputMap = BuildInputMap(Config.ClassicPreset, swapGunMelee);
 
                 var procMap = new Dictionary<string, GameProfile>(StringComparer.OrdinalIgnoreCase);
                 foreach (var g in Config.Games)
@@ -181,6 +166,32 @@ namespace DmcKbmMod
                 }
                 _processLookup = procMap;
             }
+        }
+
+        private static Dictionary<InputCode, GameAction> BuildInputMap(Dictionary<GameAction, ActionBinding> preset, bool swapGunMelee)
+        {
+            var map = new Dictionary<InputCode, GameAction>();
+            foreach (var kv in preset)
+            {
+                GameAction effectiveAction = kv.Key;
+                if (swapGunMelee)
+                {
+                    if (kv.Key == GameAction.Melee) effectiveAction = GameAction.Gun;
+                    else if (kv.Key == GameAction.Gun) effectiveAction = GameAction.Melee;
+                }
+
+                if (kv.Value.Primary != InputCode.None && !map.ContainsKey(kv.Value.Primary))
+                    map[kv.Value.Primary] = effectiveAction;
+                if (kv.Value.Secondary != InputCode.None && !map.ContainsKey(kv.Value.Secondary))
+                    map[kv.Value.Secondary] = effectiveAction;
+            }
+            return map;
+        }
+
+        private Dictionary<InputCode, GameAction> GetInputMapForProfile(GameProfile prof)
+        {
+            PresetType effective = Config.GetEffectivePresetForGame(prof);
+            return effective == PresetType.Dmc5Style ? _dmc5InputMap : _classicInputMap;
         }
 
         public void SetModEnabled(bool enabled, bool showToast = false)
@@ -234,13 +245,19 @@ namespace DmcKbmMod
         {
             if (Config.ActiveCharacter == ch) return;
             Config.ActiveCharacter = ch;
+            GameProfile currentGame = ActiveGame ?? TestModeProfile;
+            if (currentGame != null && currentGame.Roster != null && currentGame.Roster.Contains(ch))
+            {
+                currentGame.LastCharacter = ch;
+            }
             RebuildLookupTables();
             RaiseAutoSave();
             if (showToast && Config.ShowOverlayToast)
             {
+                string gameId = currentGame != null ? currentGame.Id : "DMC4";
                 RaiseToast(
-                    Localization.T("CHARACTER: ", "PERSONAJE: ") + Localization.CharacterName(ch),
-                    Localization.CharacterHint(ch)
+                    Localization.T("CHARACTER: ", "PERSONAJE: ") + Localization.CharacterName(ch) + " (" + gameId + ")",
+                    Localization.CharacterHintForGame(gameId, ch)
                 );
             }
             RaiseStateChanged();
@@ -248,8 +265,25 @@ namespace DmcKbmMod
 
         public void CycleCharacter(bool showToast = true)
         {
-            int nextIdx = ((int)Config.ActiveCharacter + 1) % ModConfig.AllCharacters.Length;
-            SetCharacter(ModConfig.AllCharacters[nextIdx], showToast);
+            GameProfile currentGame = ActiveGame ?? (TestModeActive ? TestModeProfile : null);
+            IList<CharacterType> roster = (currentGame != null && currentGame.Roster != null && currentGame.Roster.Count > 0)
+                ? (IList<CharacterType>)currentGame.Roster
+                : ModConfig.AllCharacters;
+
+            int curIdx = roster.IndexOf(Config.ActiveCharacter);
+            int nextIdx = (curIdx < 0) ? 0 : ((curIdx + 1) % roster.Count);
+            CharacterType nextChar = roster[nextIdx];
+
+            if (nextChar == Config.ActiveCharacter && showToast && Config.ShowOverlayToast)
+            {
+                string gameId = currentGame != null ? currentGame.Id : "DMC4";
+                RaiseToast(
+                    Localization.T("CHARACTER: ", "PERSONAJE: ") + Localization.CharacterName(nextChar) + " (" + gameId + ")",
+                    Localization.CharacterHintForGame(gameId, nextChar)
+                );
+                return;
+            }
+            SetCharacter(nextChar, showToast);
         }
 
         public void ToggleMouseCamera(bool showToast = true)
@@ -356,7 +390,8 @@ namespace DmcKbmMod
 
         private void SetActiveGame(GameProfile profile, string procName, IntPtr hwnd, bool elevMismatch)
         {
-            bool changed = !ReferenceEquals(ActiveGame, profile) ||
+            bool gameSwitched = !ReferenceEquals(ActiveGame, profile);
+            bool changed = gameSwitched ||
                            ActiveGameIsElevatedMismatch != elevMismatch ||
                            _activeGameHwnd != hwnd;
 
@@ -370,6 +405,19 @@ namespace DmcKbmMod
             ActiveProcessName = profile != null ? procName : null;
             _activeGameHwnd = hwnd;
             ActiveGameIsElevatedMismatch = elevMismatch;
+
+            // Auto-restore this game's last-used character from its own roster (e.g., DMC1 Dante vs DMC4 Nero vs DMC3 Vergil)
+            if (gameSwitched && profile != null)
+            {
+                CharacterType targetChar = profile.LastCharacter;
+                if (profile.Roster != null && profile.Roster.Count > 0 && !profile.Roster.Contains(targetChar))
+                    targetChar = profile.Roster[0];
+                if (Config.ActiveCharacter != targetChar)
+                {
+                    Config.ActiveCharacter = targetChar;
+                    RebuildLookupTables();
+                }
+            }
 
             if (changed) RaiseStateChanged();
         }
@@ -779,7 +827,8 @@ namespace DmcKbmMod
 
             lock (_stateLock)
             {
-                if (!_inputToAction.TryGetValue(source, out action))
+                var inputMap = GetInputMapForProfile(prof);
+                if (!inputMap.TryGetValue(source, out action))
                     return false;
 
                 target = GetGameTargetInput(prof, action);
@@ -858,7 +907,8 @@ namespace DmcKbmMod
             lock (_stateLock)
             {
                 GameAction action;
-                if (!_inputToAction.TryGetValue(source, out action))
+                var inputMap = GetInputMapForProfile(prof);
+                if (!inputMap.TryGetValue(source, out action))
                     return false;
 
                 InputCode target = GetGameTargetInput(prof, action);

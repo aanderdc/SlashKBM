@@ -19,7 +19,7 @@ A_MaxHotkeysPerInterval := 400
 ; 100% plain-text, open source: https://github.com/aanderdc/dmc-kbm-mod
 ; ============================================================================
 
-global AppVersion := "1.3.0"
+global AppVersion := "1.4.0"
 global ConfigPath := A_ScriptDir "\dmc_kbm_ahk.ini"
 
 global Cfg := Map(
@@ -34,6 +34,7 @@ global Cfg := Map(
     "ToggleLockOn", 0,
     "ToggleGunHold", 0,
     "AutoPauseOnEsc", 0,
+    "DMC1ForceClassic", 1,
     "HkToggleMod", "F1",
     "HkSwitchPreset", "F2",
     "HkToggleCamera", "F3",
@@ -53,8 +54,16 @@ global Cfg := Map(
     "CamDmC", 0
 )
 
-global CharacterList := ["Default", "Nero", "Dante", "Vergil", "Lady", "Trish"]
+global CharacterList := ["Default", "Nero", "Dante", "Vergil", "Lady", "Trish", "Lucia"]
 global CharProfiles := Map()
+global GameRosters := Map(
+    "DMC4", ["Default", "Nero", "Dante", "Vergil", "Lady", "Trish"],
+    "DMC3", ["Default", "Dante", "Vergil"],
+    "DMC1", ["Dante"],
+    "DMC2", ["Dante", "Lucia"],
+    "DmC",  ["Dante", "Vergil"]
+)
+global GameLastChar := Map("DMC4", "Nero", "DMC3", "Dante", "DMC1", "Dante", "DMC2", "Dante", "DmC", "Dante")
 
 global PlayerActions := [
     "Melee", "Style", "Gun", "Jump", "LockOn",
@@ -153,7 +162,8 @@ ResetCharactersToDefault() {
         "Dante",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 1, "GunVal", 0, "SwapLmb", 0),
         "Vergil",  Map("OvrLock", 0, "LockVal", 0, "OvrGun", 1, "GunVal", 1, "SwapLmb", 0),
         "Lady",    Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 1),
-        "Trish",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 0)
+        "Trish",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 0),
+        "Lucia",   Map("OvrLock", 0, "LockVal", 0, "OvrGun", 0, "GunVal", 0, "SwapLmb", 0)
     )
 }
 
@@ -248,14 +258,31 @@ GetCharLabel(ch) {
     return (ch = "Default") ? T("General (All)", "General (Todos)") : ch
 }
 
-GetCharHint(ch) {
+GetCharHint(ch, gameId := "") {
+    global ActiveGameId
+    g := (gameId != "") ? gameId : ((ActiveGameId != "") ? ActiveGameId : "DMC4")
+    if (g = "DMC1")
+        return T("DMC1 Dante: No Styles — auto Classic (LMB Sword / RMB Gun)", "Dante (DMC1): Sin Estilos — Clásico auto (LMB Espada / RMB Pistola)")
+    if (g = "DMC2")
+        return (ch = "Lucia")
+            ? T("DMC2 Lucia: Dedicated Dodge + Throwing Knives", "Lucia (DMC2): Esquiva dedicada + Cuchillos")
+            : T("DMC2 Dante: Dedicated Dodge (RMB in DMC5 / Side4 in Classic)", "Dante (DMC2): Esquiva dedicada (RMB DMC5 / Lat4 Clásico)")
+    if (g = "DMC3") {
+        if (ch = "Vergil")
+            return T("DMC3 Vergil: Dark Slayer Trick + Toggle Gun for Summoned Swords", "Vergil (DMC3): Trick + Toggle Pistola Espadas Invocadas")
+        if (ch = "Dante")
+            return T("DMC3 Dante: 1 active Style (RMB) + Q/E Weapons", "Dante (DMC3): 1 Estilo activo (RMB) + Q/E Armas")
+    }
+    if (g = "DmC")
+        return T("DmC: Native mouse look + Angel (Q) / Demon (E)", "DmC: Ratón nativo + Ángel (Q) / Demonio (E)")
+
     switch ch {
         case "Default": return T("Uses global Toggle Hold settings", "Usa los ajustes globales")
-        case "Nero":    return T("Blue Rose Charge Shot (Toggle Gun Hold ON)", "Charge Shot de Blue Rose (Pistola Toggle ON)")
-        case "Dante":   return T("Fast Style & Weapon switching (1-4 native)", "Cambio rápido de Estilos y Armas (1-4 nativos)")
-        case "Vergil":  return T("Summoned Swords + Trick (Toggle Gun Hold ON)", "Espadas Invocadas + Trick (Pistola Toggle ON)")
-        case "Lady":    return T("Firearm-focused (LMB Shoot / Side4 Melee)", "Enfocada en disparos (LMB Pistola / Lat4 Melee)")
-        case "Trish":   return T("Round Trip & Bare Knuckle ready", "Lista para Round Trip y Bare Knuckle")
+        case "Nero":    return T("DMC4 Nero: Blue Rose Charge Shot (Toggle Gun ON) + Exceed (Q)", "Nero (DMC4): Charge Shot (Toggle Pistola ON) + Exceed (Q)")
+        case "Dante":   return T("DMC4 Dante: Live 4-Style switching (1-4 native) + Q/E Weapons", "Dante (DMC4): 4 Estilos al vuelo (1-4) + Q/E Armas")
+        case "Vergil":  return T("DMC4SE Vergil: Summoned Swords (Toggle Gun ON) + Grim Trick", "Vergil (DMC4SE): Espadas Invocadas (Toggle Pistola ON)")
+        case "Lady":    return T("DMC4SE Lady: Firearm-focused (LMB Shoot / Side4 Bayonet)", "Lady (DMC4SE): Enfocada en disparos (LMB Pistola)")
+        case "Trish":   return T("DMC4SE Trish: Round Trip (RMB) & Bare Knuckle", "Trish (DMC4SE): Round Trip (RMB) y Bare Knuckle")
         default:        return ""
     }
 }
@@ -363,6 +390,7 @@ LoadConfig(path) {
     Cfg["ToggleLockOn"] := SafeInt(IniRead(path, "General", "ToggleLockOn", Cfg["ToggleLockOn"]), Cfg["ToggleLockOn"], 0, 1)
     Cfg["ToggleGunHold"] := SafeInt(IniRead(path, "General", "ToggleGunHold", Cfg["ToggleGunHold"]), Cfg["ToggleGunHold"], 0, 1)
     Cfg["AutoPauseOnEsc"] := SafeInt(IniRead(path, "General", "AutoPauseOnEsc", Cfg["AutoPauseOnEsc"]), Cfg["AutoPauseOnEsc"], 0, 1)
+    Cfg["DMC1ForceClassic"] := SafeInt(IniRead(path, "General", "DMC1ForceClassic", Cfg["DMC1ForceClassic"]), Cfg["DMC1ForceClassic"], 0, 1)
 
     Cfg["HkToggleMod"] := Trim(IniRead(path, "Hotkeys", "HkToggleMod", Cfg["HkToggleMod"]))
     Cfg["HkSwitchPreset"] := Trim(IniRead(path, "Hotkeys", "HkSwitchPreset", Cfg["HkSwitchPreset"]))
@@ -430,6 +458,7 @@ SaveConfig(path := "") {
         IniWrite(Cfg["ToggleLockOn"], path, "General", "ToggleLockOn")
         IniWrite(Cfg["ToggleGunHold"], path, "General", "ToggleGunHold")
         IniWrite(Cfg["AutoPauseOnEsc"], path, "General", "AutoPauseOnEsc")
+        IniWrite(Cfg["DMC1ForceClassic"], path, "General", "DMC1ForceClassic")
 
         IniWrite(Cfg["HkToggleMod"], path, "Hotkeys", "HkToggleMod")
         IniWrite(Cfg["HkSwitchPreset"], path, "Hotkeys", "HkSwitchPreset")
@@ -567,7 +596,7 @@ RegisterOneGlobalHk(keyName, fn) {
 }
 
 RebuildDynamicHotkeys() {
-    global RegisteredHotkeys, Presets, Cfg, PlayerActions
+    global RegisteredHotkeys, Presets, Cfg, PlayerActions, ActiveGameId
 
     ReleaseAllHeldInputs()
 
@@ -577,7 +606,8 @@ RebuildDynamicHotkeys() {
     }
     RegisteredHotkeys := []
 
-    activePreset := Presets[Cfg["Preset"]]
+    effectivePresetName := (ActiveGameId = "DMC1" && Cfg["DMC1ForceClassic"] = 1) ? "Classic" : Cfg["Preset"]
+    activePreset := Presets[effectivePresetName]
     swapLmb := GetEffectiveSwapLmb()
     seenSources := Map()
 
@@ -674,7 +704,7 @@ IsHorizontalOnlyForGame(gameId) {
 }
 
 PollActiveWindow() {
-    global ActiveGameId, ActiveHwnd, Cfg, IsCapturing
+    global ActiveGameId, ActiveHwnd, Cfg, IsCapturing, GameLastChar
     prevGame := ActiveGameId
     newGame := GetCurrentGameId()
     newHwnd := 0
@@ -690,8 +720,15 @@ PollActiveWindow() {
     ActiveGameId := newGame
     ActiveHwnd := newHwnd
 
-    if (prevGame != newGame)
-        RefreshStatusOnly()
+    if (prevGame != newGame) {
+        if (newGame != "" && GameLastChar.Has(newGame)) {
+            Cfg["Character"] := GameLastChar[newGame]
+            RebuildDynamicHotkeys()
+            RefreshUi()
+        } else {
+            RefreshStatusOnly()
+        }
+    }
 
     if (!IsCapturing && Cfg["Enabled"] && ActiveGameId != "" && ActiveHwnd && Cfg["LockCursor"] && IsCameraEnabledForGame(ActiveGameId))
         ClipCursorToHwnd(ActiveHwnd)
@@ -1177,29 +1214,38 @@ TogglePreset(showToast := true) {
 }
 
 SetCharacter(chName, showToast := false) {
-    global Cfg, CharProfiles
+    global Cfg, CharProfiles, ActiveGameId, GameLastChar
     if !CharProfiles.Has(chName) || (Cfg["Character"] = chName)
         return
     Cfg["Character"] := chName
+    if (ActiveGameId != "" && GameLastChar.Has(ActiveGameId))
+        GameLastChar[ActiveGameId] := chName
     RebuildDynamicHotkeys()
     SaveConfig()
     RefreshUi()
     if (showToast && Cfg["ShowToast"]) {
-        ShowHudToast(T("CHARACTER: ", "PERSONAJE: ") GetCharLabel(chName), GetCharHint(chName))
+        gLabel := (ActiveGameId != "") ? (" (" ActiveGameId ")") : ""
+        ShowHudToast(T("CHARACTER: ", "PERSONAJE: ") GetCharLabel(chName) gLabel, GetCharHint(chName))
     }
 }
 
 CycleCharacter(showToast := true) {
-    global Cfg, CharacterList
-    curIdx := 1
-    for i, ch in CharacterList {
+    global Cfg, CharacterList, ActiveGameId, GameRosters
+    roster := (ActiveGameId != "" && GameRosters.Has(ActiveGameId)) ? GameRosters[ActiveGameId] : CharacterList
+    curIdx := 0
+    for i, ch in roster {
         if (ch = Cfg["Character"]) {
             curIdx := i
             break
         }
     }
-    nextIdx := (curIdx >= CharacterList.Length) ? 1 : (curIdx + 1)
-    SetCharacter(CharacterList[nextIdx], showToast)
+    nextIdx := (curIdx = 0 || curIdx >= roster.Length) ? 1 : (curIdx + 1)
+    nextChar := roster[nextIdx]
+    if (nextChar = Cfg["Character"] && showToast && Cfg["ShowToast"]) {
+        ShowHudToast(T("CHARACTER: ", "PERSONAJE: ") GetCharLabel(nextChar) " (" ActiveGameId ")", GetCharHint(nextChar))
+        return
+    }
+    SetCharacter(nextChar, showToast)
 }
 
 ToggleMouseCamera(showToast := true) {
@@ -1310,7 +1356,7 @@ BuildMainGui() {
     Ctrl["BtnClassic"] := MainGui.AddButton("x280 y94 w254 h34", "")
     Ctrl["BtnClassic"].OnEvent("Click", (*) => SetPreset("Classic", false))
 
-    Ctrl["DdlChar"] := MainGui.AddDropDownList("x548 y96 w155 Choose1", ["General (All)", "Nero", "Dante", "Vergil", "Lady", "Trish"])
+    Ctrl["DdlChar"] := MainGui.AddDropDownList("x548 y96 w155 Choose1", ["General (All)", "Nero", "Dante", "Vergil", "Lady", "Trish", "Lucia"])
     Ctrl["DdlChar"].OnEvent("Change", OnCharDropdownChanged)
 
     MainGui.SetFont("s8 Italic cE6A22E", "Segoe UI")

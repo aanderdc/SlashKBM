@@ -67,12 +67,17 @@ Cuando abras el programa verás arriba:
 - **`F3`** → **Encender / Apagar la cámara con ratón** (por si en alguna zona fija prefieres solo botones).
 - **`F4`** → **Cambiar de Personaje** (`General` → `Nero` → `Dante` → `Vergil` → `Lady` → `Trish`).
 
-### ¿Para qué sirve cambiar de Personaje (`F4`)?
-- **Nero:** activa automáticamente **Toggle Pistola**. Así das **1 solo clic** a la pistola y Nero mantiene el botón pulsado cargando la *Blue Rose* al nivel 3 mientras tú pegas con la espada tranquilamente; vuelves a darle 1 clic cuando quieras disparar el tiro cargado.
-- **Vergil:** igual para mantener/disparar *Espadas Invocadas* sin dejarte el dedo.
-- **Dante:** desactiva el Toggle Pistola para disparos rápidos y combos con estilos `1-4`.
-- **Lady:** intercambia `Clic Izq` a Pistola porque Lady pelea casi siempre disparando.
-- **Trish / General:** controles estándar.
+### ¿Para qué sirve cambiar de Personaje (`F4`)? (Se adapta a cada juego)
+A partir de **`v1.4.0`**, el mod sabe **en qué DMC estás** y `F4` solo rota entre los personajes que existen en ESE juego (y recuerda tu último personaje por juego):
+- **En DMC1 (`Dante`):** como DMC1 **no tiene Estilos** (la tecla `L` es solo examinar puertas), el mod fuerza automáticamente el **Estilo Clásico** (`Clic Izq` Espada / `Clic Der` Pistola) aunque en DMC3/DMC4 uses Estilo DMC5.
+- **En DMC2 (`Dante` / `Lucia`):** `L` es la esquiva dedicada (voltereta) y `F4` cambia entre Dante y Lucia.
+- **En DMC3 (`Dante` / `Vergil`):** `F4` solo rota entre **Dante** (1 Estilo activo en `Clic Der`) y **Vergil** (*Trick* en `Clic Der` + **Toggle Pistola ON** para *Espadas Invocadas*).
+- **En DMC4 / DMC4SE (`Nero` / `Dante` / `Vergil` / `Lady` / `Trish`):**
+  - **Nero:** activa **Toggle Pistola** para cargar la *Blue Rose* al nivel 3 con 1 solo toque mientras atacas con espada.
+  - **Dante:** desactiva Toggle Pistola para disparos rápidos y 4 estilos al vuelo con `1-4`.
+  - **Vergil:** activa **Toggle Pistola** para *Espadas Invocadas*.
+  - **Lady:** intercambia `Clic Izq` a Pistola porque combate casi todo el rato disparando.
+  - **Trish:** lista para *Round Trip* (`Clic Der`) y combos.
 
 ---
 

@@ -48,10 +48,11 @@ At the top of the window:
 - **`F1`** — Pause / Resume the mod.
 - **`F2`** — Switch between **DMC5 Style** and **Classic Style**.
 - **`F3`** — Toggle Mouse Camera On / Off.
-- **`F4`** — Cycle Character Profile (`General` → `Nero` → `Dante` → `Vergil` → `Lady` → `Trish`):
-  - **Nero / Vergil:** Enables **Toggle Gun Hold** by default — tap Gun once to hold Blue Rose Charge Shot / Summoned Swords while slashing freely, tap again to fire!
-  - **Dante:** Standard rapid-fire gun + `1-4` native Styles.
-  - **Lady:** Swaps `LMB` to Shoot for firearm-focused play.
+- **`F4`** — Cycle **Game-Aware Character Profile** (automatically matches the active game's roster and remembers your last character per game!):
+  - **DMC1 (`Dante`):** DMC1 has no Styles (`L` is Examine), so it automatically uses **Classic Style** (`LMB` Sword / `RMB` Gun) even if you use DMC5 Style in DMC3/DMC4!
+  - **DMC2 (`Dante` / `Lucia`):** Dedicated Dodge (`L`) + Dante/Lucia roster.
+  - **DMC3 (`Dante` / `Vergil`):** Cycles ONLY Dante & Vergil (Vergil enables Toggle Gun Hold for Summoned Swords).
+  - **DMC4 / DMC4SE (`Nero` / `Dante` / `Vergil` / `Lady` / `Trish`):** Nero & Vergil enable **Toggle Gun Hold** (Blue Rose Charge Shot / Summoned Swords), Dante uses rapid gun + `1-4` native Styles, Lady swaps `LMB` to Shoot.
 
 ---
 

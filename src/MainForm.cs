@@ -133,6 +133,8 @@ namespace DmcKbmMod
         // Tab 4: Games
         private Label _lblGameSel;
         private Label _lblGameProcs;
+        private Label _lblGamePresetOvr;
+        private ComboBox _cmbGamePresetOvr;
         private Label _lblGameKeysSub;
         private ComboBox _cmbGameProfile;
         private TextBox _txtProcessNames;
@@ -368,6 +370,15 @@ namespace DmcKbmMod
             // Games tab
             _lblGameSel.Text = Localization.T("Game:", "Juego:");
             _lblGameProcs.Text = Localization.T("Processes (.exe without extension, comma-separated):", "Procesos (.exe sin extensión, separados por coma):");
+            _lblGamePresetOvr.Text = Localization.T("Preset override for this game:", "Esquema forzado en este juego:");
+            _suppressUiEvents = true;
+            int prevOvr = _cmbGamePresetOvr.SelectedIndex;
+            _cmbGamePresetOvr.Items.Clear();
+            _cmbGamePresetOvr.Items.Add(Localization.T("Inherit global preset", "Usar esquema global"));
+            _cmbGamePresetOvr.Items.Add(Localization.T("Force DMC5 Style", "Forzar Estilo DMC5"));
+            _cmbGamePresetOvr.Items.Add(Localization.T("Force Classic Style (recommended for DMC1)", "Forzar Estilo Clásico (recomendado en DMC1)"));
+            _cmbGamePresetOvr.SelectedIndex = (prevOvr >= 0 && prevOvr < 3) ? prevOvr : 0;
+            _suppressUiEvents = false;
             _chkGameEnableCam.Text = Localization.T("Enable mouse camera for this game", "Activar cámara por ratón en este juego");
             _chkGameHorizOnly.Text = Localization.T("Horizontal movement only (recommended for DMC1/2/3)", "Solo movimiento horizontal (recomendado en DMC1/2/3)");
             _lblGameKeysSub.Text = Localization.T(
@@ -1027,9 +1038,20 @@ namespace DmcKbmMod
             _cmbGameProfile.SelectedIndex = 0;
             _cmbGameProfile.SelectedIndexChanged += (s, e) => RefreshSelectedGameProfileUi();
 
-            _lblGameProcs = new Label { Text = "", ForeColor = TextMuted, Location = new Point(400, 16), AutoSize = true };
-            _txtProcessNames = new TextBox { BackColor = BgInput, ForeColor = TextPrimary, BorderStyle = BorderStyle.FixedSingle, Location = new Point(400, 40), Size = new Size(460, 26) };
+            _lblGameProcs = new Label { Text = "", ForeColor = TextMuted, Location = new Point(400, 12), AutoSize = true };
+            _txtProcessNames = new TextBox { BackColor = BgInput, ForeColor = TextPrimary, BorderStyle = BorderStyle.FixedSingle, Location = new Point(400, 34), Size = new Size(460, 24) };
             _txtProcessNames.Leave += (s, e) => SaveSelectedGameProcessNames();
+
+            _lblGamePresetOvr = new Label { Text = "", ForeColor = TextMuted, Location = new Point(400, 66), AutoSize = true };
+            _cmbGamePresetOvr = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, BackColor = BgInput, ForeColor = TextPrimary, Location = new Point(400, 86), Size = new Size(340, 26) };
+            _cmbGamePresetOvr.SelectedIndexChanged += (s, e) =>
+            {
+                if (_suppressUiEvents) return;
+                var prof = GetSelectedGameProfile();
+                if (prof == null || _cmbGamePresetOvr.SelectedIndex < 0) return;
+                prof.PresetOverride = (PresetOverrideMode)_cmbGamePresetOvr.SelectedIndex;
+                SaveConfigSafe();
+            };
 
             _chkGameEnableCam = CreateCheckBox("", 16, 52);
             _chkGameHorizOnly = CreateCheckBox("", 16, 82);
@@ -1052,7 +1074,7 @@ namespace DmcKbmMod
                 SaveConfigSafe();
             };
 
-            topCard.Controls.AddRange(new Control[] { _lblGameSel, _cmbGameProfile, _lblGameProcs, _txtProcessNames, _chkGameEnableCam, _chkGameHorizOnly });
+            topCard.Controls.AddRange(new Control[] { _lblGameSel, _cmbGameProfile, _lblGameProcs, _txtProcessNames, _lblGamePresetOvr, _cmbGamePresetOvr, _chkGameEnableCam, _chkGameHorizOnly });
 
             _lblGameKeysSub = new Label { Dock = DockStyle.Top, Height = 28, Text = "", ForeColor = TextMuted, Font = new Font("Segoe UI", 8.5f), TextAlign = ContentAlignment.MiddleLeft, BackColor = BgDark };
             _gameKeysPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = BgDark, Padding = new Padding(12) };
@@ -1095,6 +1117,8 @@ namespace DmcKbmMod
             _txtProcessNames.Text = string.Join(", ", prof.ProcessNames.ToArray());
             _chkGameEnableCam.Checked = prof.EnableMouseCamera;
             _chkGameHorizOnly.Checked = prof.HorizontalOnlyCamera;
+            if ((int)prof.PresetOverride >= 0 && (int)prof.PresetOverride < _cmbGamePresetOvr.Items.Count)
+                _cmbGamePresetOvr.SelectedIndex = (int)prof.PresetOverride;
             _suppressUiEvents = false;
 
             _gameKeysPanel.SuspendLayout();
@@ -1335,7 +1359,8 @@ namespace DmcKbmMod
             if ((int)_config.ActiveCharacter >= 0 && (int)_config.ActiveCharacter < _cmbCharacter.Items.Count)
                 _cmbCharacter.SelectedIndex = (int)_config.ActiveCharacter;
             _suppressUiEvents = false;
-            _lblCharHint.Text = Localization.CharacterHint(_config.ActiveCharacter);
+            string ctxGameId = _engine.ActiveGame != null ? _engine.ActiveGame.Id : (GetSelectedGameProfile() != null ? GetSelectedGameProfile().Id : "DMC4");
+            _lblCharHint.Text = Localization.CharacterHintForGame(ctxGameId, _config.ActiveCharacter);
 
             RefreshBindingsGrid();
             RefreshCameraControls();
@@ -1387,7 +1412,8 @@ namespace DmcKbmMod
             if (!_config.Characters.TryGetValue(_config.ActiveCharacter, out cs))
                 cs = new CharacterSettings(_config.ActiveCharacter);
 
-            _lblCharCardSub.Text = "[" + Localization.CharacterName(_config.ActiveCharacter) + "]  " + Localization.CharacterHint(_config.ActiveCharacter);
+            string ctxGameId = _engine.ActiveGame != null ? _engine.ActiveGame.Id : (GetSelectedGameProfile() != null ? GetSelectedGameProfile().Id : "DMC4");
+            _lblCharCardSub.Text = "[" + ctxGameId + " · " + Localization.CharacterName(_config.ActiveCharacter) + "]  " + Localization.CharacterHintForGame(ctxGameId, _config.ActiveCharacter);
             _chkCharOverrideLock.Checked = cs.OverrideToggleLockOn;
             _chkCharLockVal.Checked = cs.ToggleLockOn;
             _chkCharLockVal.Enabled = cs.OverrideToggleLockOn;

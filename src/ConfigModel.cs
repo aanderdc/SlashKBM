@@ -19,7 +19,15 @@ namespace DmcKbmMod
         Dante = 2,
         Vergil = 3,
         Lady = 4,
-        Trish = 5
+        Trish = 5,
+        Lucia = 6
+    }
+
+    public enum PresetOverrideMode
+    {
+        Inherit = 0,
+        ForceDmc5 = 1,
+        ForceClassic = 2
     }
 
     public enum GameAction
@@ -135,20 +143,26 @@ namespace DmcKbmMod
         public List<string> ProcessNames { get; set; }
         public bool EnableMouseCamera { get; set; }
         public bool HorizontalOnlyCamera { get; set; }
+        public PresetOverrideMode PresetOverride { get; set; }
+        public CharacterType LastCharacter { get; set; }
+        public List<CharacterType> Roster { get; set; }
         public Dictionary<GameAction, InputCode> GameKeys { get; set; }
 
         public GameProfile()
         {
             ProcessNames = new List<string>();
             GameKeys = new Dictionary<GameAction, InputCode>();
+            Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante };
             EnableMouseCamera = true;
             HorizontalOnlyCamera = false;
+            PresetOverride = PresetOverrideMode.Inherit;
+            LastCharacter = CharacterType.Dante;
         }
     }
 
     public class ModConfig
     {
-        public const string CurrentVersion = "1.3.0";
+        public const string CurrentVersion = "1.4.0";
 
         public string Language { get; set; }
         public PresetType ActivePreset { get; set; }
@@ -256,6 +270,16 @@ namespace DmcKbmMod
                    code == HotkeyCycleCharacter;
         }
 
+        public PresetType GetEffectivePresetForGame(GameProfile game)
+        {
+            if (game != null)
+            {
+                if (game.PresetOverride == PresetOverrideMode.ForceClassic) return PresetType.ClassicStyle;
+                if (game.PresetOverride == PresetOverrideMode.ForceDmc5) return PresetType.Dmc5Style;
+            }
+            return ActivePreset;
+        }
+
         public static Dictionary<CharacterType, CharacterSettings> CreateDefaultCharacters()
         {
             return new Dictionary<CharacterType, CharacterSettings>
@@ -265,7 +289,8 @@ namespace DmcKbmMod
                 { CharacterType.Dante, new CharacterSettings(CharacterType.Dante) { OverrideToggleGunHold = true, ToggleGunHold = false } },
                 { CharacterType.Vergil, new CharacterSettings(CharacterType.Vergil) { OverrideToggleGunHold = true, ToggleGunHold = true } },
                 { CharacterType.Lady, new CharacterSettings(CharacterType.Lady) { SwapLmbGunAndMelee = true } },
-                { CharacterType.Trish, new CharacterSettings(CharacterType.Trish) }
+                { CharacterType.Trish, new CharacterSettings(CharacterType.Trish) },
+                { CharacterType.Lucia, new CharacterSettings(CharacterType.Lucia) }
             };
         }
 
@@ -314,6 +339,9 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "DevilMayCry4SpecialEdition", "DevilMayCry4_DX9", "DevilMayCry4_DX10" },
                 EnableMouseCamera = true,
                 HorizontalOnlyCamera = false,
+                PresetOverride = PresetOverrideMode.Inherit,
+                LastCharacter = CharacterType.Nero,
+                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Nero, CharacterType.Dante, CharacterType.Vergil, CharacterType.Lady, CharacterType.Trish },
                 GameKeys = new Dictionary<GameAction, InputCode>
                 {
                     { GameAction.Melee, InputCode.I },
@@ -341,6 +369,9 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc3" },
                 EnableMouseCamera = true,
                 HorizontalOnlyCamera = true,
+                PresetOverride = PresetOverrideMode.Inherit,
+                LastCharacter = CharacterType.Dante,
+                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante, CharacterType.Vergil },
                 GameKeys = CreateDefaultHdcKeys()
             };
 
@@ -351,6 +382,9 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc3se" },
                 EnableMouseCamera = true,
                 HorizontalOnlyCamera = true,
+                PresetOverride = PresetOverrideMode.Inherit,
+                LastCharacter = CharacterType.Dante,
+                Roster = new List<CharacterType> { CharacterType.Default, CharacterType.Dante, CharacterType.Vergil },
                 GameKeys = CreateDefaultHdcKeys()
             };
 
@@ -361,6 +395,10 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc1" },
                 EnableMouseCamera = false,
                 HorizontalOnlyCamera = true,
+                // DMC1 has NO Style button (L is Examine/Interact), so Classic (LMB Sword / RMB Gun) is much better by default!
+                PresetOverride = PresetOverrideMode.ForceClassic,
+                LastCharacter = CharacterType.Dante,
+                Roster = new List<CharacterType> { CharacterType.Dante },
                 GameKeys = CreateDefaultHdcKeys()
             };
 
@@ -371,6 +409,9 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "dmc2" },
                 EnableMouseCamera = false,
                 HorizontalOnlyCamera = true,
+                PresetOverride = PresetOverrideMode.Inherit,
+                LastCharacter = CharacterType.Dante,
+                Roster = new List<CharacterType> { CharacterType.Dante, CharacterType.Lucia },
                 GameKeys = CreateDefaultHdcKeys()
             };
 
@@ -381,6 +422,9 @@ namespace DmcKbmMod
                 ProcessNames = new List<string> { "DMC-DevilMayCry" },
                 EnableMouseCamera = false,
                 HorizontalOnlyCamera = false,
+                PresetOverride = PresetOverrideMode.Inherit,
+                LastCharacter = CharacterType.Dante,
+                Roster = new List<CharacterType> { CharacterType.Dante, CharacterType.Vergil },
                 GameKeys = new Dictionary<GameAction, InputCode>
                 {
                     { GameAction.Melee, InputCode.MouseLeft },
@@ -499,7 +543,8 @@ namespace DmcKbmMod
             CharacterType.Dante,
             CharacterType.Vergil,
             CharacterType.Lady,
-            CharacterType.Trish
+            CharacterType.Trish,
+            CharacterType.Lucia
         };
 
         public void Save(string path)
@@ -560,6 +605,8 @@ namespace DmcKbmMod
                 sb.AppendLine("ProcessNames=" + string.Join(",", game.ProcessNames.ToArray()));
                 sb.AppendLine("EnableMouseCamera=" + game.EnableMouseCamera);
                 sb.AppendLine("HorizontalOnlyCamera=" + game.HorizontalOnlyCamera);
+                sb.AppendLine("PresetOverride=" + game.PresetOverride);
+                sb.AppendLine("LastCharacter=" + game.LastCharacter);
                 foreach (var action in AllGameKeyActions)
                 {
                     InputCode code;
@@ -696,6 +743,8 @@ namespace DmcKbmMod
                         }
                         else if (key == "EnableMouseCamera") prof.EnableMouseCamera = ParseBool(val, prof.EnableMouseCamera);
                         else if (key == "HorizontalOnlyCamera") prof.HorizontalOnlyCamera = ParseBool(val, prof.HorizontalOnlyCamera);
+                        else if (key == "PresetOverride") prof.PresetOverride = ParseEnum(val, prof.PresetOverride);
+                        else if (key == "LastCharacter") prof.LastCharacter = ParseEnum(val, prof.LastCharacter);
                         else if (key.StartsWith("Key."))
                         {
                             GameAction act;

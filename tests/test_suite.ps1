@@ -128,6 +128,35 @@ $events.Clear()
 $handleRemap.Invoke($engine, [object[]]@($dmc4, [DmcKbmMod.InputCode]::MouseLeft, $true, $true)) | Out-Null
 Assert ($events[0].TargetKey -eq "J" -and $events[0].ScanCodeHex -eq "0x24") "Lady profile: LMB fires Gun (J / 0x24)"
 
+# Game-aware roster & DMC1 Auto-Classic tests (v1.4.0)
+$engine.SetPreset([DmcKbmMod.PresetType]::Dmc5Style, $false)
+$engine.SetCharacter([DmcKbmMod.CharacterType]::Dante, $false)
+$events.Clear()
+$handleRemap.Invoke($engine, [object[]]@($dmc1, [DmcKbmMod.InputCode]::MouseRight, $true, $true)) | Out-Null
+Assert ($events[0].TargetKey -eq "J" -and $events[0].ScanCodeHex -eq "0x24") "DMC1 Dante auto-uses Classic (RMB -> Gun J / 0x24) even when global preset is DMC5"
+
+# DMC3 F4 CycleCharacter cycles ONLY DMC3 roster (Default -> Dante -> Vergil -> Default)
+$engine.TestModeActive = $true
+$engine.TestModeProfile = $dmc3
+$engine.SetCharacter([DmcKbmMod.CharacterType]::Default, $false)
+$engine.CycleCharacter($false)
+Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Dante) "DMC3 roster F4: Default -> Dante"
+$engine.CycleCharacter($false)
+Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Vergil) "DMC3 roster F4: Dante -> Vergil"
+$engine.CycleCharacter($false)
+Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Default) "DMC3 roster F4: Vergil -> Default (skips Nero/Lady/Trish!)"
+
+# DMC2 F4 CycleCharacter cycles ONLY Dante <-> Lucia
+[DmcKbmMod.GameProfile]$dmc2 = $cfg.Games[4]
+$engine.TestModeProfile = $dmc2
+$engine.SetCharacter([DmcKbmMod.CharacterType]::Dante, $false)
+$engine.CycleCharacter($false)
+Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Lucia) "DMC2 roster F4: Dante -> Lucia"
+$engine.CycleCharacter($false)
+Assert ($cfg.ActiveCharacter -eq [DmcKbmMod.CharacterType]::Dante) "DMC2 roster F4: Lucia -> Dante"
+$engine.TestModeActive = $false
+$engine.TestModeProfile = $dmc4
+
 # Configurable Global Hotkey reservation test
 $cfg.HotkeyToggleMod = [DmcKbmMod.InputCode]::F9
 Assert ($cfg.IsReservedGlobalHotkey([DmcKbmMod.InputCode]::F9)) "Rebound global hotkey F9 is reserved"
@@ -191,8 +220,8 @@ Assert ($parsed.HotkeyCycleCharacter -eq [DmcKbmMod.InputCode]::F8) "INI parses 
 Assert ([Math]::Abs($parsed.MouseSensitivityX - 1.50) -lt 0.01) "INI parses European comma decimal '1,50' safely"
 Assert ($parsed.MouseDeadzone -eq 50) "INI clamps out-of-range Deadzone=999 to 50"
 
-Assert ([DmcKbmMod.MainForm]::IsNewerVersion("1.4.0", "1.3.0")) "Version checker detects 1.4.0 > 1.3.0"
-Assert (-not [DmcKbmMod.MainForm]::IsNewerVersion("1.3.0", "1.3.0")) "Version checker reports 1.3.0 == 1.3.0 up-to-date"
+Assert ([DmcKbmMod.MainForm]::IsNewerVersion("1.5.0", "1.4.0")) "Version checker detects 1.5.0 > 1.4.0"
+Assert (-not [DmcKbmMod.MainForm]::IsNewerVersion("1.4.0", "1.4.0")) "Version checker reports 1.4.0 == 1.4.0 up-to-date"
 
 Write-Host "=== 7. Bilingual Localization (EN / ES) ===" -ForegroundColor Cyan
 [DmcKbmMod.Localization]::SetLanguage("en")
@@ -210,7 +239,7 @@ Start-Sleep -Milliseconds 1500
 $proc.Refresh()
 Assert (-not $proc.HasExited) "DMC_KBM_Mod.exe GUI running stably"
 Assert ($proc.MainWindowHandle -ne [IntPtr]::Zero) "Main window created successfully"
-Assert ($proc.MainWindowTitle -like "*v1.3.0*") "Main window title verified: $($proc.MainWindowTitle)"
+Assert ($proc.MainWindowTitle -like "*v1.4.0*") "Main window title verified: $($proc.MainWindowTitle)"
 Assert ($proc.Responding) "GUI message loop responding"
 
 $closed = $proc.CloseMainWindow()
