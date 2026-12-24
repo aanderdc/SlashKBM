@@ -434,6 +434,38 @@ namespace DmcKbmMod
             SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
         }
 
+        [DllImport("user32.dll")]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        public const int SW_RESTORE = 9;
+
+        public static bool BringExistingInstanceToFront()
+        {
+            try
+            {
+                int myPid = Process.GetCurrentProcess().Id;
+                string myName = Process.GetCurrentProcess().ProcessName;
+                foreach (Process p in Process.GetProcessesByName(myName))
+                {
+                    using (p)
+                    {
+                        if (p.Id == myPid) continue;
+                        if (p.MainWindowHandle != IntPtr.Zero)
+                        {
+                            ShowWindow(p.MainWindowHandle, SW_RESTORE);
+                            SetForegroundWindow(p.MainWindowHandle);
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
         public static void SendTargetInput(InputCode target, bool isDown)
         {
             if (ModConfig.IsKeyboardCode(target))

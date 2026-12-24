@@ -22,13 +22,16 @@ namespace DmcKbmMod
             {
                 if (!createdNew)
                 {
-                    MessageBox.Show(
-                        Localization.T(
-                            "SlashKBM is already running (check your Windows taskbar).",
-                            "SlashKBM ya está abierto (mira en la barra de tareas de Windows)."),
-                        "SlashKBM",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                    if (!NativeInput.BringExistingInstanceToFront())
+                    {
+                        MessageBox.Show(
+                            Localization.T(
+                                "SlashKBM is already running (check your Windows taskbar).",
+                                "SlashKBM ya está abierto (mira en la barra de tareas de Windows)."),
+                            "SlashKBM",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                     return;
                 }
 
