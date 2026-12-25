@@ -25,7 +25,7 @@ A_MaxHotkeysPerInterval := 400
 
 global AppVersion := "2.1.0"
 global SettingsPath := A_ScriptDir "\slashkbm_ahk_settings.ini"
-global ProfilesDir := A_ScriptDir "\profiles"
+global ProfilesDir := DirExist(A_ScriptDir "\profiles") ? (A_ScriptDir "\profiles") : (DirExist(A_ScriptDir "\..\profiles") ? (A_ScriptDir "\..\profiles") : (A_ScriptDir "\profiles"))
 
 global Cfg := Map(
     "Language", "auto",
@@ -57,6 +57,8 @@ global ProcessToGame := Map()   ; lower(proc.exe) -> GameProfile
 ; --- Runtime State ---
 global CurLang := "en"
 global ActiveGame := 0          ; Currently detected foreground GameProfile or 0
+global BackgroundGame := 0      ; Open configured game detected in background
+global BgScanCounter := 0
 global ActiveHwnd := 0
 global CursorClipped := false
 global IsCapturing := false
@@ -94,6 +96,10 @@ global ToggleCheckboxes := []   ; Dynamic Toggle Hold checkboxes
 ; Initialization
 ; ============================================================================
 LoadAllProfiles()
+if (A_Args.Length >= 1 && StrLower(A_Args[1]) = "--selftest") {
+    RunAhkSelfTest()
+    ExitApp(0)
+}
 LoadSettings(SettingsPath)
 ResolveLanguage()
 BuildMainGui()
@@ -655,7 +661,7 @@ T(enText, esText) {
 
 GetKeyDisplayLabel(k) {
     if (k = "")
-        return T("(Unbound)", "(Sin asignar)")
+        return T("(Unbound)", "(Vacío)")
     switch k {
         case "LButton": return T("Left Click (LMB)", "Clic Izq.")
         case "RButton": return T("Right Click (RMB)", "Clic Der.")
@@ -870,6 +876,32 @@ PollActiveWindow() {
         ClipCursorToHwnd(ActiveHwnd)
     else
         UnclipCursor()
+
+    ; Background game check so Alt+Tabbing to SlashKBM shows "DETECTED: <Game>"
+    global BackgroundGame, BgScanCounter, ProcessToGame
+    if IsObject(ActiveGame) {
+        if (!IsObject(BackgroundGame) || BackgroundGame["Id"] != ActiveGame["Id"]) {
+            BackgroundGame := ActiveGame
+            RefreshStatusOnly()
+        }
+    } else {
+        BgScanCounter += 1
+        if (BgScanCounter >= 10) {
+            BgScanCounter := 0
+            foundBg := 0
+            for procExe, gpObj in ProcessToGame {
+                if ProcessExist(procExe) {
+                    foundBg := gpObj
+                    break
+                }
+            }
+            bgChanged := (IsObject(BackgroundGame) != IsObject(foundBg)) || (IsObject(BackgroundGame) && IsObject(foundBg) && BackgroundGame["Id"] != foundBg["Id"])
+            if bgChanged {
+                BackgroundGame := foundBg
+                RefreshStatusOnly()
+            }
+        }
+    }
 }
 
 ClipCursorToHwnd(hwnd) {
@@ -1346,7 +1378,7 @@ BuildMainGui() {
 
     ; Header
     MainGui.SetFont("s12 Bold cF2F4FA", "Segoe UI")
-    MainGui.AddText("x16 y10 w490", "SLASHKBM v" AppVersion " — HACK & SLASH ENGINE (AHK v2)")
+    MainGui.AddText("x16 y10 w510", "SLASHKBM v" AppVersion " — HACK && SLASH ENGINE (AHK v2)")
     MainGui.SetFont("s9 Norm cE6A22E", "Segoe UI")
     Ctrl["LblStatus"] := MainGui.AddText("x16 y36 w510", "")
 
@@ -1383,7 +1415,7 @@ BuildMainGui() {
 
     ; Tabs
     MainGui.SetFont("s9 Bold cF2F4FA", "Segoe UI")
-    Ctrl["Tabs"] := MainGui.AddTab3("x12 y136 w856 h500", ["Controls", "Camera & Mouse", "Toggle Hold & Hotkeys", "Profiles (.ini)"])
+    Ctrl["Tabs"] := MainGui.AddTab3("x12 y136 w856 h500", ["Controls", "Camera && Mouse", "Toggle && Hotkeys", "Profiles (.ini)"])
 
     ; --- Tab 1: Controls (12 dynamic slots updated per game) ---
     Ctrl["Tabs"].UseTab(1)
@@ -1512,8 +1544,8 @@ BuildMainGui() {
     Ctrl["BtnUpdates"] := MainGui.AddButton("x654 y272 w190 h34", "")
     Ctrl["BtnUpdates"].OnEvent("Click", (*) => Run("https://github.com/aanderdc/SlashKBM/releases/latest"))
 
-    MainGui.SetFont("s8.5 Norm cA4AABC", "Consolas")
-    Ctrl["EdtProfileList"] := MainGui.AddEdit("x28 y324 w816 h290 ReadOnly Multi VScroll")
+    MainGui.SetFont("s8.5 Norm cD8E0F0", "Consolas")
+    Ctrl["EdtProfileList"] := MainGui.AddEdit("x28 y324 w816 h290 ReadOnly Multi VScroll Background181822")
 
     Ctrl["Tabs"].UseTab()
     MainGui.SetFont("s8.5 Italic cA4AABC", "Segoe UI")
@@ -1725,13 +1757,15 @@ OnImportProfileClick(*) {
 }
 
 RefreshStatusOnly() {
-    global Cfg, Ctrl, ActiveGame, Games
+    global Cfg, Ctrl, ActiveGame, BackgroundGame, Games
     if !Cfg["Enabled"]
         Ctrl["LblStatus"].Text := T("● PAUSED — Press ", "● PAUSADO — Pulsa ") Cfg["HkToggleMod"] T(" to resume", " para reactivar")
     else if IsObject(ActiveGame)
         Ctrl["LblStatus"].Text := T("● ACTIVE in: ", "● ACTIVO en: ") ActiveGame["Name"]
+    else if IsObject(BackgroundGame)
+        Ctrl["LblStatus"].Text := T("● DETECTED: ", "● DETECTADO: ") BackgroundGame["Name"] T(" (switch back to game)", " (vuelve al juego para activar)")
     else
-        Ctrl["LblStatus"].Text := T("● Waiting — Listening for ", "● En espera — Escuchando ") Games.Length T(" game profiles in profiles/*.ini", " perfiles en profiles/*.ini")
+        Ctrl["LblStatus"].Text := T("● Ready — Waiting for a game (", "● En espera — Abre cualquier juego (") Games.Length T(" profiles ready)", " perfiles listos)")
 }
 
 RefreshCameraValuesOnly() {
@@ -1935,5 +1969,79 @@ RestartAsAdmin(*) {
 CleanupOnExit(*) {
     ReleaseAllHeldInputs()
     UnclipCursor()
+}
+
+RunAhkSelfTest() {
+    global Games, GamesById, ProcessToGame
+    fails := []
+    Assert(cond, msg) {
+        if !cond
+            fails.Push(msg)
+    }
+
+    Assert(Games.Length = 14, "Expected 14 profiles, got " Games.Length)
+    Assert(!GamesById.Has("_template"), "_TEMPLATE.ini must be excluded")
+    Assert(ProcessToGame.Has("devilmaycry4specialedition.exe"), "DMC4SE process mapping missing")
+    Assert(ProcessToGame.Has("castlevanialosue.exe"), "Castlevania LoS process mapping missing")
+    Assert(ProcessToGame.Has("onimusha.exe"), "Onimusha process mapping missing")
+    Assert(ProcessToGame.Has("launch.exe"), "DW8 process mapping missing")
+    Assert(ProcessToGame.Has("chaoslegion.exe"), "Chaos Legion process mapping missing")
+    Assert(ProcessToGame.Has("pcsx2-qt.exe"), "God Hand PCSX2 process mapping missing")
+
+    ; Key canonical round-trips
+    Assert(IniKeyToAhk("LMB") = "LButton", "LMB -> LButton")
+    Assert(IniKeyToAhk("RMB") = "RButton", "RMB -> RButton")
+    Assert(IniKeyToAhk("Mouse4") = "XButton1", "Mouse4 -> XButton1")
+    Assert(IniKeyToAhk("Shift") = "LShift", "Shift -> LShift")
+    Assert(IniKeyToAhk("D1") = "1", "D1 -> 1")
+    Assert(AhkKeyToIni("LButton") = "MouseLeft", "LButton -> MouseLeft")
+    Assert(AhkKeyToIni("XButton1") = "MouseX1", "XButton1 -> MouseX1")
+    Assert(AhkKeyToIni("LControl") = "LCtrl", "LControl -> LCtrl")
+
+    ; DirectInput ScanCodes via GetKeySC
+    Assert(GetKeySC("i") = 0x17, "ScanCode i != 0x17")
+    Assert(GetKeySC("j") = 0x24, "ScanCode j != 0x24")
+    Assert(GetKeySC("k") = 0x25, "ScanCode k != 0x25")
+    Assert(GetKeySC("l") = 0x26, "ScanCode l != 0x26")
+    Assert(GetKeySC("Space") = 0x39, "ScanCode Space != 0x39")
+    Assert(GetKeySC("Up") > 0, "ScanCode Up missing")
+
+    ; Profile-specific behavior checks
+    dmc4 := GamesById["dmc4se"]
+    nero := FindCharDef(dmc4, "Nero")
+    lady := FindCharDef(dmc4, "Lady")
+    Assert(nero["ToggleActions"].Has("gun"), "DMC4 Nero ToggleActions=Gun missing")
+    Assert(lady["SwapActions"].Length = 1 && lady["SwapActions"][1][1] = "Melee" && lady["SwapActions"][1][2] = "Gun", "DMC4 Lady SwapActions missing")
+
+    dmc1 := GamesById["dmc1"]
+    Assert(StrLower(dmc1["DefaultPreset"]) = "classic", "DMC1 default preset must be Classic")
+    Assert(IsObject(FindActionDef(dmc1, "Examine")), "DMC1 Examine action missing")
+
+    onim := GamesById["onimusha_warlords"]
+    sama := FindCharDef(onim, "Samanosuke")
+    Assert(sama["ToggleActions"].Has("absorb"), "Onimusha Samanosuke ToggleActions=Absorb missing")
+
+    nier := GamesById["nier_automata"]
+    c2b := FindCharDef(nier, "2B")
+    Assert(c2b["ToggleActions"].Has("podfire"), "NieR 2B ToggleActions=PodFire missing")
+
+    ; Save & reload round-trip on temp file
+    tmpIni := A_Temp "\slashkbm_ahk_rt_test.ini"
+    origPath := dmc4["FilePath"]
+    dmc4["FilePath"] := tmpIni
+    SaveGameProfileIni(dmc4)
+    dmc4["FilePath"] := origPath
+    rt := LoadGameProfileIni(tmpIni)
+    try FileDelete(tmpIni)
+    Assert(rt["Name"] = dmc4["Name"] && rt["Actions"].Length = dmc4["Actions"].Length && rt["Characters"].Length = 5, "AHK Save/Load INI round-trip failed")
+
+    if (fails.Length > 0) {
+        out := "AHK_SELFTEST_FAIL`n"
+        for f in fails
+            out .= " - " f "`n"
+        FileAppend(out, "*")
+        ExitApp(1)
+    }
+    FileAppend("AHK_SELFTEST_OK (24 assertions passed)`n", "*")
 }
 

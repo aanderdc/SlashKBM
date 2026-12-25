@@ -39,10 +39,10 @@
 
 ---
 
-## 📦 Dos Ediciones Idénticas (Usan la Misma Carpeta `profiles/*.ini`)
+## 📦 Dos Ediciones (Comparten la Misma Carpeta `profiles/*.ini`)
 
-1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — App nativa de Windows (`SlashKBM.exe`), sin dependencias, con **Probador en Vivo** y **Editor Visual de Perfiles**.
-2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods y GitHub)* — Script 100% texto plano en **AutoHotkey v2** (`SlashKBM.ahk`), cero ejecutables, verificado `Safe to use ✓` en Nexus Mods.
+1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — App nativa de Windows (`SlashKBM.exe`), sin dependencias, incluye **Probar Controles** con radar, asistente **`+ Nuevo Juego`** y aparece como `SlashKBM` en el Administrador de Tareas.
+2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods y GitHub)* — Script 100% texto plano en **AutoHotkey v2** (`SlashKBM.ahk`), cero ejecutables, verificado `Safe to use ✓` en Nexus Mods; mismo motor de combate/cámara y mismos `profiles/*.ini` (interfaz más sencilla; plantillas nuevas en Bloc de Notas).
 
 ---
 

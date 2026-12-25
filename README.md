@@ -39,10 +39,10 @@
 
 ---
 
-## 📦 Two Identical Editions (Sharing the Exact Same `profiles/*.ini`)
+## 📦 Two Editions (Sharing the Exact Same `profiles/*.ini`)
 
-1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — Native Windows app (`SlashKBM.exe`), zero dependencies, includes built-in **Live Input Tester** & **Visual Profile Editor**.
-2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods & GitHub)* — 100% plain-text **AutoHotkey v2** script (`SlashKBM.ahk`), zero binaries, `Safe to use ✓` on Nexus Mods.
+1. **`SlashKBM_Standalone_v2.1.0.zip`** *(GitHub)* — Native Windows app (`SlashKBM.exe`), zero dependencies, includes built-in **Input Test** radar, visual **`+ New Game`** wizard, and shows as `SlashKBM` in Task Manager.
+2. **`SlashKBM_AHK_v2.1.0.zip`** *(Nexus Mods & GitHub)* — 100% plain-text **AutoHotkey v2** script (`SlashKBM.ahk`), zero binaries, `Safe to use ✓` on Nexus Mods, shares the exact same `profiles/*.ini` combat/camera engine (streamlined UI; edits new templates in Notepad).
 
 ---
 
